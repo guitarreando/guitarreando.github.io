@@ -33,7 +33,7 @@ HTML, CSS y JavaScript, sin dependencias.
 | `js/audio.js` | El sonido de las cuerdas |
 | `js/tuner.js` | La detección de notas del afinador |
 | `js/ui.js` | Piezas que comparten la portada y la app |
-| `js/version.js` | Número de versión. Subirlo en cada publicación para que las apps abiertas avisen |
+| `js/version.js` | Versión, en formato mayor.menor.arreglo. Subirla en cada publicación para que las apps abiertas avisen |
 | `js/songs.js`, `js/listen.js`, `js/play.js` | Las canciones, el oído que las sigue y la pantalla para tocarlas |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Lo que la hace instalable y permite usarla sin internet |
 | `js/qrcode.js` | Genera el código QR. De [Kazuhiko Arase](https://github.com/kazuhikoarase/qrcode-generator), licencia MIT |

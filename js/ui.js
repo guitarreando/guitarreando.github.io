@@ -103,13 +103,19 @@ addEventListener('appinstalled', () => { installEvent = null; paintAllInstall();
 
 /* Versión nueva. La app instalada suele quedar en pausa con la página vieja: al volver, se fija si cambió. */
 let lastCheck = 0;
+// 1.10.0 es más nueva que 1.9.0: se compara número por número, no como texto.
+function isNewer(a, b) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  const i = x.findIndex((n, k) => n !== y[k]);
+  return i >= 0 && x[i] > y[i];
+}
 async function checkVersion() {
   if (document.hidden || !location.protocol.startsWith('http') || document.querySelector('.update') || Date.now() - lastCheck < 30000) return;
   lastCheck = Date.now();
   try {
     const response = await fetch('js/version.js', { cache: 'no-cache' });
-    const found = response.ok && (await response.text()).match(/VERSION = (\d+)/);
-    if (!found || +found[1] <= VERSION || document.querySelector('.update')) return;
+    const found = response.ok && (await response.text()).match(/VERSION = '(\d+\.\d+\.\d+)'/);
+    if (!found || !isNewer(found[1], VERSION) || document.querySelector('.update')) return;
     document.body.prepend(el('div', { className: 'update', role: 'status' }, el('span', {}, 'Hay una versión nueva.'),
       el('button', { type: 'button', onclick: () => location.reload() }, 'Actualizar')));
   } catch { /* sin internet: se fija la próxima vez */ }
