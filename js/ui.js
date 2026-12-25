@@ -1,0 +1,72 @@
+// Piezas que comparten la portada y la app.
+let timers = [];
+
+const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (k === 'html') node.innerHTML = v;
+    else if (k === 'style' || k.includes('-') || k === 'role') node.setAttribute(k, v);
+    else node[k] = v;
+  }
+  node.append(...kids);
+  return node;
+}
+
+/* La púa que acompaña. mood: ok, happy, oops, done */
+function pua(mood = 'ok', className = '') {
+  const eyes = '<circle class="ink" cx="35" cy="36" r="5.5"/><circle class="ink" cx="65" cy="36" r="5.5"/>';
+  const face = {
+    ok: eyes + '<path class="pen" d="M39 51Q50 61 61 51"/>',
+    happy: '<path class="pen" d="M28 38Q35 28 42 38M58 38Q65 28 72 38"/><path class="ink" d="M36 48H64Q62 67 50 67T36 48Z"/>',
+    oops: eyes + '<circle class="pen" cx="50" cy="57" r="5"/>',
+    done: '<path class="pen" style="stroke-width:9" d="M33 42L46 55L68 30"/>',
+    plain: '',
+  }[mood];
+  const box = document.createElement('div');
+  box.innerHTML = `<svg class="pua ${className}" viewBox="0 0 100 100" aria-hidden="true"><path class="body" d="M50 98C44 98 36 88 28 74C16 54 6 34 6 18C6 8 28 4 50 4C72 4 94 8 94 18C94 34 84 54 72 74C64 88 56 98 50 98Z"/>${face}</svg>`;
+  return box.firstChild;
+}
+function vibrate(node) {
+  node.classList.remove('vib');
+  void node.getBoundingClientRect();
+  node.classList.add('vib');
+}
+// Hace sonar el acorde y mueve en el diagrama cada cuerda que suena.
+function strum(key, box, gap = 0.035) {
+  Sound.stop();
+  Sound.chord(key, gap);
+  const lines = box.querySelectorAll('.str');
+  let i = 0;
+  CHORDS[key].frets.forEach((f, s) => { if (f >= 0) later(() => vibrate(lines[s]), gap * 1000 * i++); });
+}
+
+/* Diagramas */
+function diagram(key, onTap) {
+  const c = typeof key === 'string' ? CHORDS[key] : key; // un acorde, o una nota suelta { name, frets, fingers }
+  const x = i => 30 + i * 36;
+  let s = '<rect class="wood" x="18" y="40" width="204" height="234" rx="6"/>';
+  for (let f = 1; f <= 4; f++) s += `<line class="fret" x1="18" x2="222" y1="${40 + f * 58}" y2="${40 + f * 58}"/>`;
+  s += '<line class="nut" x1="20" x2="220" y1="40" y2="40"/>';
+  for (let i = 0; i < 6; i++) {
+    s += `<line class="str" stroke-width="${4.2 - i * 0.5}" x1="${x(i)}" x2="${x(i)}" y1="40" y2="272"/>`;
+    s += `<text class="small" x="${x(i)}" y="294">${6 - i}ª</text>`;
+    if (!c || c.frets[i] === null) continue;
+    if (c.frets[i] < 0) s += `<text x="${x(i)}" y="26">×</text>`;
+    else if (!c.frets[i]) s += `<circle class="open" cx="${x(i)}" cy="20" r="6"/>`;
+    else s += `<circle class="finger" cx="${x(i)}" cy="${11 + c.frets[i] * 58}" r="17"/><text class="finger-n" x="${x(i)}" y="${18 + c.frets[i] * 58}">${c.fingers[i]}</text>`;
+  }
+  const label = c ? `${typeof key === 'string' ? key : c.name}: ` + c.frets.map((f, i) => f === null ? '' : `${6 - i}ª ${f < 0 ? 'no se toca' : f ? `traste ${f} dedo ${c.fingers[i]}` : 'al aire'}`).filter(Boolean).join(', ') : 'Mástil vacío';
+  const box = el('div', { className: 'diagram', html: `<svg viewBox="0 0 240 300" role="img" aria-label="${label}">${s}</svg>` });
+  if (onTap) {
+    const taps = el('div', { className: 'taps' });
+    for (let f = 1; f <= 4; f++) for (let n = 6; n >= 1; n--) {
+      const b = el('button', { type: 'button', 'aria-label': `Cuerda ${n}, traste ${f}`, onclick: () => { vibrate(box.querySelectorAll('.str')[6 - n]); onTap(n, f, b); } });
+      taps.append(b);
+    }
+    box.append(taps);
+  }
+  return box;
+}

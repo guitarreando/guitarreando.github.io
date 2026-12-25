@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e2a95c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3a1a10" media="(prefers-color-scheme: dark)">
+<title>Lecciones de guitarra | Guitarreando</title>
+<link rel="icon" href="pua.svg" type="image/svg+xml">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  /* Va acá adentro para poder verse antes de que lleguen los estilos y las letras */
+  html { background: #e2a95c; }
+  .loader { display: none; }
+  .js .loader { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 14px; background: #e2a95c; color: #29110a; font: 600 1.1rem system-ui, sans-serif; animation: loader-in .2s .3s backwards; transition: opacity .25s; }
+  .loader svg { width: min(70vw, 340px); overflow: visible; }
+  .loader path { fill: none; stroke: currentColor; stroke-width: 3; transform-origin: 50% 50%; transform-box: view-box; animation: loader-pull 1.5s infinite; }
+  .loader circle { fill: currentColor; }
+  .js .loader.bye { opacity: 0; pointer-events: none; }
+  @keyframes loader-in { from { opacity: 0; } }
+  @keyframes loader-pull { 0%, 12% { transform: scaleY(1); } 45% { transform: scaleY(.01); } 50% { transform: scaleY(.22); } 55% { transform: scaleY(-.18); } 60% { transform: scaleY(.14); } 65% { transform: scaleY(-.1); } 70% { transform: scaleY(.06); } 75%, 82% { transform: scaleY(.01); } 100% { transform: scaleY(1); } }
+  @media (prefers-color-scheme: dark) { html, .js .loader { background: #3a1a10; } .js .loader { color: #ffe9cd; } }
+  @media (prefers-reduced-motion: reduce) { .loader path { animation: none; } }
+</style>
+</head>
+<body class="app">
+<div class="loader" id="loader" role="status">
+  <svg viewBox="0 0 300 80" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M10 40C40 -10 62 -6 92 40S140 88 165 40S215 4 236 40S272 66 290 40"/><circle cx="10" cy="40" r="6"/><circle cx="290" cy="40" r="6"/></svg>
+  Afinando la página
+</div>
+<script>
+  // Se va cuando están la página y las letras; a los 4 segundos, pase lo que pase.
+  (() => {
+    const loader = document.getElementById('loader');
+    const bye = () => { loader.classList.add('bye'); setTimeout(() => loader.remove(), 300); };
+    const page = new Promise(ok => document.addEventListener('DOMContentLoaded', ok));
+    Promise.race([page.then(() => document.fonts.ready), new Promise(ok => setTimeout(ok, 4000))]).then(bye);
+  })();
+</script>
+<link rel="stylesheet" href="styles.css">
+<header class="top">
+  <a class="brand" href="index.html">Guitarreando</a>
+  <nav aria-label="Principal">
+    <a href="#/" data-nav="home">Lecciones</a>
+    <a href="#/acordes" data-nav="acordes">Mis acordes</a>
+    <a href="#/afinador" data-nav="afinador">Afinador</a>
+  </nav>
+</header>
+<main id="app"></main>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tuner.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Aprendé guitarra desde cero, paso a paso: las cuerdas, los primeros acordes y Romance anónimo. Con sonido y afinador.">
+<meta name="theme-color" content="#e2a95c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3a1a10" media="(prefers-color-scheme: dark)">
+<title>Guitarreando: guitarra desde cero</title>
+<script>
+  // Los enlaces viejos a la app apuntaban acá.
+  if (location.hash.startsWith('#/')) location.replace('app.html' + location.hash);
+  document.documentElement.classList.add('js');
+</script>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:title" content="Guitarreando: guitarra desde cero">
+<meta property="og:description" content="De no saber nada a tocar tu primera canción. Gratis y sin anuncios.">
+<link rel="icon" href="pua.svg" type="image/svg+xml">
+<style>
+  /* Va acá adentro para poder verse antes de que lleguen los estilos y las letras */
+  html { background: #e2a95c; }
+  .loader { display: none; }
+  .js .loader { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 14px; background: #e2a95c; color: #29110a; font: 600 1.1rem system-ui, sans-serif; animation: loader-in .2s .3s backwards; transition: opacity .25s; }
+  .loader svg { width: min(70vw, 340px); overflow: visible; }
+  .loader path { fill: none; stroke: currentColor; stroke-width: 3; transform-origin: 50% 50%; transform-box: view-box; animation: loader-pull 1.5s infinite; }
+  .loader circle { fill: currentColor; }
+  .js .loader.bye { opacity: 0; pointer-events: none; }
+  @keyframes loader-in { from { opacity: 0; } }
+  @keyframes loader-pull { 0%, 12% { transform: scaleY(1); } 45% { transform: scaleY(.01); } 50% { transform: scaleY(.22); } 55% { transform: scaleY(-.18); } 60% { transform: scaleY(.14); } 65% { transform: scaleY(-.1); } 70% { transform: scaleY(.06); } 75%, 82% { transform: scaleY(.01); } 100% { transform: scaleY(1); } }
+  @media (prefers-color-scheme: dark) { html, .js .loader { background: #3a1a10; } .js .loader { color: #ffe9cd; } }
+  @media (prefers-reduced-motion: reduce) { .loader path { animation: none; } }
+</style>
+</head>
+<body class="landing">
+<div class="loader" id="loader" role="status">
+  <svg viewBox="0 0 300 80" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M10 40C40 -10 62 -6 92 40S140 88 165 40S215 4 236 40S272 66 290 40"/><circle cx="10" cy="40" r="6"/><circle cx="290" cy="40" r="6"/></svg>
+  Afinando la página
+</div>
+<script>
+  // Se va cuando están la página y las letras; a los 4 segundos, pase lo que pase.
+  (() => {
+    const loader = document.getElementById('loader');
+    const bye = () => { loader.classList.add('bye'); setTimeout(() => loader.remove(), 300); };
+    const page = new Promise(ok => document.addEventListener('DOMContentLoaded', ok));
+    Promise.race([page.then(() => document.fonts.ready), new Promise(ok => setTimeout(ok, 4000))]).then(bye);
+  })();
+</script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="landing.css">
+<header class="top">
+  <a class="brand" href="index.html">Guitarreando</a>
+  <nav aria-label="Principal">
+    <a href="app.html">Lecciones</a>
+    <a href="app.html#/afinador">Afinador</a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>De no saber nada a tocar tu primera canción</h1>
+    <div class="stage" id="stage">
+      <svg class="big-guitar" viewBox="0 0 1600 620" aria-hidden="true">
+        <defs><linearGradient id="wire" gradientUnits="userSpaceOnUse" x1="250" x2="1391" y1="0" y2="0">
+          <stop offset=".832" stop-color="#fff0d6"/><stop offset=".832" stop-color="#5a2a14"/>
+        </linearGradient></defs>
+        <path class="top-wood" d="M930 268C930 200 935 120 1010 92C1090 62 1150 120 1215 122C1290 124 1330 30 1450 30C1580 30 1650 150 1650 310C1650 470 1580 590 1450 590C1330 590 1290 496 1215 498C1150 500 1090 558 1010 528C935 500 930 420 930 352Z"/>
+        <circle class="ring r1" cx="1120" cy="310" r="104"/><circle class="ring r2" cx="1120" cy="310" r="92"/>
+        <circle class="hole" cx="1120" cy="310" r="78"/>
+        <rect class="dark-wood" x="1374" y="206" width="36" height="208" rx="4"/><rect class="bone" x="1388" y="250" width="6" height="120"/>
+        <g id="stems"></g>
+        <path class="dark-wood" d="M250 272L222 250L62 232C46 231 40 244 44 260L34 310L44 360C40 376 46 389 62 388L222 370L250 348Z"/>
+        <path class="dark-wood" d="M250 276L1046 266V354L250 344Z"/>
+        <g id="frets"></g><rect class="bone" x="244" y="272" width="9" height="76"/>
+        <g id="ends"></g><g id="strings"></g>
+        <rect id="strum-zone" x="250" y="236" width="1141" height="148"/>
+        <g id="pegs" class="hint"></g>
+        <g id="cue"><path d="M286 196C268 184 250 182 230 188M243 176L229 188L246 198"/><text x="298" y="194" id="cue-1">Está desafinada:</text><text x="298" y="228" id="cue-2">girá las clavijas</text></g>
+      </svg>
+    </div>
+    <div class="hero-foot">
+      <p>Lecciones cortas que suenan, un afinador y tus primeros cinco acordes. Gratis y sin anuncios.</p>
+      <div class="row">
+        <a class="btn" id="start" href="app.html#/leccion/partes">Empezar la primera lección</a>
+        <button type="button" class="btn alt" id="strum">Afinar todas</button>
+      </div>
+    </div>
+    <p class="tip" id="tip" role="status">Tocá cada clavija numerada para afinar su cuerda. Después, rasgueá.</p>
+  </section>
+
+  <section class="try band">
+    <div class="try-words">
+      <h2>Probá un acorde</h2>
+      <p>Estos cinco son los que vas a aprender. Elegí uno, escuchalo y mirá dónde va cada dedo.</p>
+      <div class="picker" id="picker"></div>
+      <p id="chord-text" role="status"></p>
+    </div>
+    <div class="try-board" id="board"></div>
+  </section>
+
+  <section class="path">
+    <div class="band">
+      <h2>Doce trastes, doce lecciones</h2>
+      <p>Cada lección abre la siguiente. Avanzás a tu ritmo y tu progreso queda guardado en el navegador.</p>
+      <svg class="neck-line" viewBox="0 0 1200 130" aria-hidden="true"></svg>
+      <div class="levels" id="levels"></div>
+    </div>
+  </section>
+
+  <section class="tune band">
+    <div class="tune-words">
+      <h2>Afiná aunque nunca lo hayas hecho</h2>
+      <p>El afinador escucha tu guitarra por el micrófono y te dice si falta tensar o aflojar. El sonido se analiza en tu dispositivo: no se graba ni se envía.</p>
+      <p><a href="app.html#/afinador">Abrir el afinador</a></p>
+    </div>
+    <div class="tune-demo">
+      <svg class="waves" viewBox="0 0 600 200" aria-hidden="true"><path id="wave-ref"/><path id="wave-you"/></svg>
+      <label for="peg">Girá la clavija hasta que las dos líneas sean una</label>
+      <input type="range" id="peg" min="-50" max="50" step="5" value="-35">
+      <p id="peg-text" role="status"></p>
+    </div>
+  </section>
+
+  <section class="why band">
+    <h2>Gratis y sin anuncios, para quien la necesite</h2>
+    <p>Busqué algo así para aprender guitarra, gratuito y sin anuncios, y no lo encontré. Entonces decidí hacerlo yo y compartirlo.</p>
+  </section>
+
+  <section class="end band">
+    <div id="end-pick"></div>
+    <h2>Agarrá la guitarra</h2>
+    <p>Necesitás una guitarra y un navegador. No hay nada que instalar.</p>
+    <a class="btn" id="start-end" href="app.html#/leccion/partes">Empezar la primera lección</a>
+  </section>
+</main>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/landing.js"></script>
+</body>
+</html>

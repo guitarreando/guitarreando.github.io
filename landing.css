@@ -1,0 +1,104 @@
+/* Portada: una guitarra de madera con las cuerdas flojas, que se afinan girando cada clavija */
+.hero { overflow-x: clip; }
+.landing main { max-width: none; padding: 0; }
+.landing .top, .band { max-width: none; margin: 0; padding-inline: max(20px, 4vw); }
+.landing h2 { font-size: clamp(2.3rem, 1.5rem + 3vw, 4rem); line-height: 1; }
+.landing section p { font-size: 1.2rem; }
+
+.landing svg { display: block; width: 100%; height: auto; overflow: visible; }
+.top-wood { fill: var(--spruce); stroke: var(--rosewood); stroke-width: 9; }
+.dark-wood { fill: var(--rosewood); }
+.hole { fill: #1c0b06; }
+.ring { fill: none; stroke-width: 6; } .r1 { stroke: var(--p3); } .r2 { stroke: var(--p1); }
+.bone { fill: var(--bone); }
+#frets path { stroke: var(--metal); stroke-width: 4; }
+#stems path { stroke: var(--metal); stroke-width: 8; }
+#ends path { stroke: var(--string); stroke-width: 2.5; }
+#ends circle { fill: var(--metal); }
+.peg { cursor: pointer; }
+.peg rect { fill: transparent; }
+.peg ellipse { fill: var(--p2); stroke: var(--rosewood); stroke-width: 4; }
+.peg text { fill: var(--face); font: 800 24px Asap, sans-serif; text-anchor: middle; }
+.peg .knob { transform-box: fill-box; transform-origin: center; }
+.peg:hover ellipse { fill: #ffd06b; }
+.peg.ready ellipse { fill: var(--p1); }
+.peg.turn .knob { animation: turn .65s ease-out; }
+/* Hasta que gires la primera, las clavijas avisan de a una que se pueden tocar */
+.hint .knob { animation: nudge 3.6s calc(1s + var(--i) * .16s) infinite; }
+@keyframes nudge { 0%, 16%, 100% { transform: none; } 4% { transform: rotate(-16deg) scale(1.14); } 9% { transform: rotate(13deg) scale(1.14); } 13% { transform: rotate(-6deg); } }
+#cue { transition: opacity .4s; }
+#cue text { fill: var(--ink); font: 700 34px var(--display); }
+#cue path { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+#cue.gone { opacity: 0; }
+@keyframes turn { 20%, 60% { transform: scaleX(.12); } 40%, 80% { transform: scaleX(1); } }
+#strings path { fill: none; stroke: url(#wire); stroke-linejoin: round; }
+#strings .under { stroke: #29110a; opacity: .55; }
+
+.hero { display: flex; flex-direction: column; position: relative; padding-bottom: 40px; }
+.hero h1 { position: relative; z-index: 1; max-width: 11.5em; padding: clamp(20px, 4vh, 48px) 20px 0; font-size: clamp(3rem, 6.6vw, 6.6rem); line-height: .92; letter-spacing: -.015em; pointer-events: none; }
+/* En celular no entra entera: empieza en las clavijas y, ya afinada, se corre hasta la boca */
+.stage { width: 240vw; margin: -20px 0 -10px; transition: transform 1.1s cubic-bezier(.5, 0, .2, 1); }
+.stage.ready { transform: translateX(-118vw); }
+.stage svg { pointer-events: none; }
+.peg { pointer-events: all; }
+#strum-zone { fill: transparent; pointer-events: all; touch-action: none; cursor: grab; }
+#strum-zone:active { cursor: grabbing; }
+.hero-foot { position: relative; display: grid; gap: 18px; padding: 0 20px; max-width: 560px; }
+.landing .tip { font-size: 1.05rem; color: var(--soft); min-height: calc(3em + 16px); max-width: none; padding: 16px 20px 0; order: 1; }
+.stage { order: 2; } .hero-foot { order: 3; }
+
+.try { display: grid; gap: 32px; padding-block: clamp(72px, 12vw, 150px); align-items: center; }
+.try-words { display: grid; gap: 22px; }
+.picker { display: flex; flex-wrap: wrap; gap: 4px 26px; }
+.picker button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 4px 2px; min-width: 44px; min-height: 48px; font: 700 2.5rem/1 var(--display); color: var(--soft); }
+.picker button:hover { color: var(--ink); }
+.picker [aria-pressed=true] { color: var(--ink); border-color: var(--ink); }
+#chord-text { min-height: 3em; }
+.try-board .diagram { width: min(100%, 440px); margin-inline: auto; }
+
+.path { --ink: #ffe9cd; --soft: #dfb28a; color: var(--ink); background: var(--rosewood); padding-block: clamp(64px, 9vw, 120px); }
+.path p { margin-top: 18px; }
+.neck-line { margin: 44px 0 36px; }
+.neck-line path { fill: none; stroke: var(--string); stroke-width: 1.8; }
+.neck-line .fret { stroke: var(--metal); stroke-width: 5; } .neck-line .dot { fill: var(--p4); stroke: none; }
+.levels { display: grid; gap: 36px 32px; }
+.levels h3 { font: 700 1.6rem/1.1 var(--display); margin: 0 0 12px; }
+.levels ol { list-style: none; margin: 0; padding: 0; }
+.levels li { display: grid; grid-template-columns: 2ch 1fr; gap: 12px; padding: 5px 0; }
+.levels li span { color: var(--soft); text-align: right; font-variant-numeric: tabular-nums; }
+
+.tune { display: grid; gap: 40px; padding-block: clamp(72px, 12vw, 150px); align-items: center; }
+.tune-words, .tune-demo { display: grid; gap: 20px; min-width: 0; }
+.tune-demo label { font-weight: 700; }
+.waves path { fill: none; stroke: var(--ink); stroke-width: 3; }
+#wave-ref { opacity: .38; }
+.tuned #wave-you { stroke: var(--good); stroke-width: 4; }
+.tuned #peg-text { color: var(--good); }
+#peg-text { font: 700 1.9rem/1.1 var(--display); min-height: 1.1em; }
+#peg { appearance: none; width: 100%; height: 48px; margin: 0; background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat; cursor: grab; }
+#peg::-webkit-slider-thumb { appearance: none; width: 22px; height: 44px; border-radius: 5px; background: var(--accent); border: 0; }
+#peg::-moz-range-thumb { width: 22px; height: 44px; border-radius: 5px; background: var(--accent); border: 0; }
+
+.end { display: grid; justify-items: center; text-align: center; gap: 20px; padding-block: 20px clamp(80px, 12vw, 140px); }
+#end-pick .pua { width: 96px; }
+.why { padding-block: 0 clamp(72px, 12vw, 150px); }
+.why h2 { max-width: 15em; }
+.landing .why p { margin-top: 20px; font-size: clamp(1.25rem, 1rem + 1vw, 1.65rem); max-width: 38em; }
+
+@media (min-width: 620px) {
+  .levels { grid-template-columns: 1fr 1fr; }
+  .stage { width: 150vw; }
+  .stage.ready { transform: translateX(-48vw); }
+}
+@media (min-width: 900px) {
+  .hero { padding-bottom: 24px; }
+  .hero h1 { padding-inline: 4vw; max-width: 8.6em; }
+  .stage { width: 100vw; margin: -8.4vw 0 0; }
+  .stage.ready { transform: none; }
+  /* El texto va en el hueco que queda debajo del mástil */
+  .landing .tip { order: 4; min-height: 1.5em; padding: 18px 0 0 4vw; }
+  .hero-foot { margin: -9.4vw 0 0 4vw; padding: 0; width: 50vw; max-width: 620px; }
+  .try { grid-template-columns: 1.1fr 1fr; }
+  .levels { grid-template-columns: repeat(4, 1fr); }
+  .tune { grid-template-columns: 1fr 1.1fr; gap: 80px; }
+}
