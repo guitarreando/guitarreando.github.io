@@ -383,7 +383,7 @@ function home() {
     if (confirm('¿Borrar tu progreso y empezar de cero?')) { done.clear(); save(); route(); }
   } }, 'Borrar mi progreso'));
   nodes.push(installBox());
-  if (done.size) nodes.splice(-2, 0, el('p', { className: 'carry' }, el('a', { href: '#/progreso' }, 'Llevar mi progreso a otro dispositivo')));
+  nodes.splice(done.size ? -2 : -1, 0, el('p', { className: 'carry' }, el('a', { href: '#/progreso' }, done.size ? 'Llevar o traer mi progreso' : 'Traer mi progreso de otro dispositivo')));
   show(...nodes);
 }
 
@@ -457,9 +457,26 @@ function readProgress(code) {
 }
 const count = n => n === 1 ? '1 lección' : `${n} lecciones`;
 
+// Campo para pegar el link. Hace falta en la app instalada: ahí los links se abren en el navegador, no en la app.
+function pasteBox() {
+  const field = el('input', { type: 'text', id: 'paste-link', className: 'link-field', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, placeholder: 'https://guitarreando.github.io/…' });
+  const error = el('p', { role: 'alert' });
+  return el('form', { className: 'stack paste', noValidate: true, onsubmit: e => {
+    e.preventDefault();
+    const text = field.value.trim();
+    // Sirve el link entero, aunque venga dentro de un mensaje, o el código solo
+    const found = text.match(/progreso\/(1-[0-9a-f]{1,8})(?![0-9a-z])/i) || text.match(/^(1-[0-9a-f]{1,8})$/i);
+    const code = found && found[1].toLowerCase();
+    if (code && readProgress(code)) { location.hash = `#/progreso/${code}`; return; }
+    error.textContent = text ? 'Ese link no funciona. Copialo entero desde el otro dispositivo.' : 'Primero pegá el link.';
+    field.focus();
+  } }, el('label', { htmlFor: 'paste-link' }, 'Pegá acá el link que copiaste en el otro dispositivo:'), field, error,
+  el('div', { className: 'row' }, el('button', { type: 'submit', className: 'btn alt' }, 'Traer progreso')));
+}
+
 function sendProgress() {
   if (!done.size) {
-    return show(el('div', { className: 'stack' }, el('h1', {}, 'Todavía no hay progreso para llevar'), el('p', {}, 'Terminá una lección y volvé. Si tenés un link de otro dispositivo, abrilo en este.'), el('a', { className: 'btn', href: '#/' }, 'Ir a las lecciones')));
+    return show(el('div', { className: 'stack' }, el('h1', {}, 'Traé tu progreso'), el('p', {}, 'En el otro dispositivo, entrá a “Llevar o traer mi progreso” y copiá el link.'), pasteBox()));
   }
   const link = progressLink();
   const status = el('p', { role: 'status', className: 'soft' });
@@ -474,7 +491,8 @@ function sendProgress() {
   show(el('div', { className: 'stack' }, el('h1', {}, 'Llevá tu progreso a otro dispositivo'),
     el('p', {}, `Escaneá este código con el otro dispositivo, o mandate el link. Lleva ${count(done.size)}.`),
     qr, field, actions, status,
-    el('p', { className: 'soft' }, 'También sirve de respaldo. Guarda lo que hiciste hasta hoy: si avanzás más, hacé uno nuevo. Solo lleva qué lecciones terminaste, ningún dato tuyo.')));
+    el('p', { className: 'soft' }, 'También sirve de respaldo. Guarda lo que hiciste hasta hoy: si avanzás más, hacé uno nuevo. Solo lleva qué lecciones terminaste, ningún dato tuyo.'),
+    el('h2', {}, 'Traer progreso a este dispositivo'), pasteBox()));
   const draw = () => {
     const code = qrcode(0, 'M');
     code.addData(link);

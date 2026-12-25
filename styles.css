@@ -221,3 +221,4 @@ a.lesson:hover .pua { transform: rotate(-10deg) scale(1.08); }
 .bottom a { padding: 10px 0; color: var(--ink); font-weight: 600; }
 @media (min-width: 900px) { .app .bottom { max-width: 960px; } }
 .install { margin-top: 20px; } .install:empty { display: none; }
+.paste label { font-weight: 600; } .paste [role="alert"]:empty { display: none; }
