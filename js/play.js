@@ -177,7 +177,7 @@ function playPanel(song, box) {
         paint(match, reached);
         big.textContent = SCALE_NAMES[((Math.round(n.midi) % 12) + 12) % 12];
         wait(reached === notes.length ? 1800 : 8000);
-      });
+      }, () => sameGap(heard, wanted, beats, song.ms));
       mic.each(35, track);
     };
     const countIn = n => {

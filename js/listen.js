@@ -17,56 +17,87 @@ function spectrum(samples, sampleRate) {
   return list;
 }
 // La nota que más creció con el golpe. Sirve cuando otras cuerdas siguen sonando y tapan la altura.
+// Si crecieron todas parecido es un ruido, no una nota: devuelve null.
 function newest(before, after) {
-  let best = null, top = 0;
-  after.forEach((now, i) => {
-    const grown = now.reduce((sum, v, h) => sum + Math.sqrt(Math.max(0, v - before[i][h])), 0);
-    if (grown > top) { top = grown; best = LOWEST + i; }
-  });
-  return best;
+  const grown = after.map((now, i) => now.reduce((sum, v, h) => sum + Math.sqrt(Math.max(0, v - before[i][h])), 0));
+  const top = Math.max(...grown), middle = [...grown].sort((a, b) => a - b)[grown.length >> 1];
+  return top > middle * 1.8 ? LOWEST + grown.indexOf(top) : null;
 }
 
 // Recibe ventanas de sonido y avisa cada nota nueva: onNote({ midi, alt, t }). alt es la segunda opinión.
-// Una nota empieza con un golpe de volumen, o cuando la altura cambia y se queda.
-function noteTracker(sampleRate, onNote) {
-  const levels = [];
-  let attack = null, current = null, previous = null, lastAttack = -1e9, moved = [];
+// Una cuerda que queda sonando sube y baja de volumen sola. Lo que distingue a un golpe nuevo es el brillo:
+// los agudos aparecen de repente y se apagan enseguida.
+// sameGap(): milisegundos que tienen que pasar para aceptar otra vez la misma nota.
+function noteTracker(sampleRate, onNote, sameGap = () => 200) {
+  const past = [];
+  let attack = null, current = null, previous = null, lastAttack = -1e9, lastNote = -1e9, moved = [];
   const midiOf = hz => 69 + 12 * Math.log2(hz / 440);
-  const emit = (midi, t, alt = null) => { current = midi; moved = []; onNote({ midi, alt, t }); };
+  const loud = []; // volumen de las últimas notas
+  const emit = (midi, t, alt = null) => {
+    current = midi;
+    lastNote = t;
+    moved = [];
+    loud.push(past[past.length - 1].level);
+    if (loud.length > 9) loud.shift();
+    onNote({ midi, alt, t });
+  };
   return (samples, t) => {
-    const recent = samples.length - Math.round(sampleRate * .023);
-    let sum = 0;
-    for (let i = recent; i < samples.length; i++) sum += samples[i] * samples[i];
-    const level = Math.sqrt(sum / (samples.length - recent));
-    while (levels.length && t - levels[0].t > 130) levels.shift();
-    const low = levels.length ? Math.min(...levels.map(l => l.level)) : level;
-    levels.push({ t, level });
-    if (level > .0015 && level > low * 1.3 && t - lastAttack > 130) {
-      attack = { t, last: null, before: previous };
+    const from = samples.length - Math.round(sampleRate * .023);
+    let sum = 0, edges = 0;
+    for (let i = from; i < samples.length; i++) {
+      sum += samples[i] * samples[i];
+      const e = samples[i] - 2 * samples[i - 1] + samples[i - 2];
+      edges += e * e;
+    }
+    const level = Math.sqrt(sum / (samples.length - from)), bright = Math.sqrt(edges / (samples.length - from));
+    while (past.length && t - past[0].t > 150) past.shift();
+    const low = past.length ? Math.min(...past.map(p => p.level)) : level;
+    const dull = past.length ? Math.min(...past.map(p => p.bright)) : bright;
+    past.push({ t, level, bright });
+    if (level > .0015 && (level > low * 1.3 || bright > dull * 2) && t - lastAttack > 130) {
+      attack = { t, low, spark: bright / (dull + 1e-9), rise: level / (low + 1e-9), before: previous, heard: [], alt: undefined };
       lastAttack = t;
       moved = [];
     }
     if (!attack) previous = samples.slice();
-    if (attack && t - attack.t < 80) return; // la ventana todavía tiene la nota anterior
-    if (attack && !attack.alt) attack.alt = newest(spectrum(attack.before || new Float32Array(samples.length), sampleRate), spectrum(samples, sampleRate));
-    const hz = detectPitch(samples.map(v => v * 5), sampleRate);
-    if (!hz) {
-      if (attack && t - attack.t > 200) { const { alt, t: at } = attack; attack = null; if (level > .003) emit(alt, at, alt); }
-      moved = [];
-      return;
+    if (attack && t - attack.t < 80) {
+      attack.spark = Math.max(attack.spark, bright / (dull + 1e-9));
+      attack.rise = Math.max(attack.rise, level / (low + 1e-9));
+      return; // la ventana todavía tiene la nota anterior
     }
-    const midi = midiOf(hz);
+    const hz = detectPitch(samples.map(v => v * 5), sampleRate);
+    const midi = hz ? midiOf(hz) : null;
     if (attack) {
-      if (attack.last !== null && Math.abs(attack.last - midi) < .4) { const { alt, t: at } = attack; attack = null; return emit(midi, at, alt); }
-      attack.last = midi;
-      if (t - attack.t > 400) attack = null;
+      if (attack.alt === undefined) attack.alt = newest(spectrum(attack.before || new Float32Array(samples.length), sampleRate), spectrum(samples, sampleRate));
+      if (midi !== null) attack.heard.push(midi);
+      const [a, b] = attack.heard.slice(-2);
+      const steady = b !== undefined && Math.abs(a - b) < .35;
+      if (!steady && t - attack.t < 230) return;
+      const { alt, t: at, spark, rise, low: base } = attack;
+      attack = null;
+      // Un golpe en la mesa sube y vuelve; una nota queda. El ruido de fondo tapa el brillo: ahí alcanza con un salto grande.
+      const kept = level / (base + 1e-9);
+      const strong = (spark > 1.7 && rise > 1.5 && kept > 1.15) || (rise > 2.2 && kept > 1.35);
+      // Algo mucho más flojo que tus notas es otra cosa: una charla, la tele.
+      if (loud.length > 2 && level < .22 * [...loud].sort((x, y) => x - y)[loud.length >> 1]) return;
+      if (steady) {
+        const same = current !== null && Math.abs(b - current) < .6;
+        if (!same) return emit(b, at, strong ? alt : null);
+        // Suena la misma altura: o es la misma nota que sigue, o la repetiste, o tapa a otra más nueva.
+        if (alt !== null && Math.abs(alt - current) > .6 && strong) return emit(b, at, alt);
+        // Es la confusión más común con una nota larga, así que se le exige más.
+        const again = (spark > 2.1 && rise > 1.8 && kept > 1.35) || (spark > 1.15 && rise > 2.4 && kept > 1.5);
+        if (again && at - lastNote >= sameGap()) emit(b, at, alt);
+        return;
+      }
+      if (alt !== null && strong && level > .003) emit(alt, at, alt);
       return;
     }
     // Sin golpe: ligado o deslizado. Tiene que sostenerse para no confundirse con un salto suelto.
-    if (current === null || Math.abs(midi - current) < .7) { moved = []; return; }
+    if (midi === null || current === null || Math.abs(midi - current) < .7) { moved = []; return; }
     if (moved.length && Math.abs(moved[0].midi - midi) > .4) moved = [];
     moved.push({ midi, t });
-    if (t - moved[0].t >= 110) emit(midi, moved[0].t);
+    if (t - moved[0].t >= 140) emit(midi, moved[0].t);
   };
 }
 
@@ -104,6 +135,17 @@ function follow(heard, wanted) {
   return { match, reached };
 }
 
+// Cuánto esperar para aceptar la misma nota otra vez: casi la mitad de lo que dura la última que tocaste.
+function sameGap(heard, wanted, beats, ms) {
+  if (!heard.length) return 0;
+  const { match, reached } = follow(heard, wanted);
+  if (!reached) return 200;
+  const paces = [];
+  for (let i = 1; i < reached; i++) if (match[i] && match[i - 1]) paces.push((match[i].t - match[i - 1].t) / beats[i - 1]);
+  const pace = paces.length > 2 ? paces.sort((a, b) => a - b)[paces.length >> 1] : ms * .75;
+  return Math.max(140, .5 * beats[reached - 1] * Math.min(pace, ms * 1.5));
+}
+
 // Puntaje de 0 a 100: 80 por las notas y 20 por el pulso. El pulso se compara con el propio, no con un metrónomo.
 function grade(match, beats) {
   const hits = match.filter(Boolean).length;
@@ -112,7 +154,7 @@ function grade(match, beats) {
   const middle = [...paces].sort((a, b) => a - b)[Math.floor(paces.length / 2)];
   const steady = paces.length < 3 ? 0 : paces.filter(p => p > middle * .65 && p < middle * 1.45).length / paces.length;
   const share = hits / match.length;
-  // Con menos de un tercio de las notas no se distingue la canción de un ruido o de otra melodía.
-  return { hits, steady, points: share < .35 ? 0 : Math.round(share * (80 + 20 * steady)) };
+  // Con menos de cuatro de cada diez notas no se distingue la canción de un ruido o de otra melodía.
+  return { hits, steady, points: share < .4 ? 0 : Math.round(share * (80 + 20 * steady)) };
 }
 const picksFor = points => points >= 85 ? 3 : points >= 55 ? 2 : points > 0 ? 1 : 0;
