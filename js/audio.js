@@ -1,43 +1,67 @@
 // Cuerda pulsada sintetizada (Karplus-Strong): no hacen falta archivos de audio.
 const Sound = (() => {
-  let ctx, out, stale = false;
+  let ctx, out, rate = 0, stale = false;
   const cache = new Map();
   const live = new Set();
 
   // En iPhone, "playback" hace que suene aunque esté en modo silencio, como un reproductor de música.
   // Con el micrófono abierto hace falta "play-and-record".
+  let mode = 'auto';
   function session(type) {
+    mode = type;
     try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* navegador sin soporte */ }
   }
+  const micOpen = () => mode === 'play-and-record';
 
-  // En iPhone el audio puede quedar mudo, aunque diga que anda, después de usar el micrófono o de una pausa.
-  // renew() lo marca y el próximo toque lo arma de nuevo: tiene que ser en un toque para que el celular lo permita.
+  // En iPhone el audio puede quedar mudo, aunque diga que anda, después de usar el micrófono, de bloquearse
+  // o de un rato quieto. Se arma de nuevo en el próximo toque: el celular solo lo permite ahí.
+  let asleep = true, lastTouch = 0, mark = null;
   function renew() { stale = true; }
   function rebuild() {
     stale = false;
+    asleep = true;
     if (!ctx) return;
     const old = ctx;
     ctx = null;
-    cache.clear();
+    mark = null;
     setTimeout(() => old.close().catch(() => {}), 1000);
   }
+  // El reloj del audio tiene que avanzar igual que el real. Si se atrasó, estuvo frenado.
+  function stuck(now) {
+    const late = mark && ctx ? (now - mark.real) / 1000 - (ctx.currentTime - mark.audio) : 0;
+    mark = ctx && ctx.state === 'running' ? { real: now, audio: ctx.currentTime } : null;
+    return late > 2;
+  }
   document.addEventListener('visibilitychange', () => { if (document.hidden) renew(); });
+  addEventListener('pagehide', renew);
 
   function init() {
     if (!ctx) {
-      session('playback');
+      if (!micOpen()) { session('auto'); session('playback'); }
       ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (rate !== ctx.sampleRate) { cache.clear(); rate = ctx.sampleRate; }
       out = ctx.createDynamicsCompressor();
       out.connect(ctx.destination);
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
   }
 
+  // Un audio común y mudo, de una décima de segundo: despierta la salida de sonido del iPhone.
+  const silence = 'data:audio/wav;base64,' + btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0' + '\x80'.repeat(800));
+
   // Los celulares habilitan el sonido al levantar el dedo, no al apoyarlo.
   for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
     document.addEventListener(type, () => {
-      if (stale) rebuild();
+      const now = Date.now();
+      const idle = now - lastTouch > 15000 && !live.size;
+      lastTouch = now;
+      const late = stuck(now);
+      if (!micOpen() && (stale || idle || late)) rebuild();
       if (!ctx || ctx.state !== 'running') init();
+      if (asleep && type !== 'pointerup' && !micOpen()) {
+        asleep = false;
+        new Audio(silence).play().catch(() => {});
+      }
     }, { capture: true, passive: true });
   }
 

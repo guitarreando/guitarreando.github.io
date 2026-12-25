@@ -116,3 +116,20 @@ async function checkVersion() {
 }
 document.addEventListener('visibilitychange', checkVersion);
 for (const type of ['pageshow', 'focus', 'online']) addEventListener(type, checkVersion);
+
+/* Pantalla despierta mientras practicás: con las manos en la guitarra no hay cómo tocarla. Se suelta a los 5 minutos sin uso. */
+let awake = null, sleepTimer;
+async function keepAwake() {
+  clearTimeout(sleepTimer);
+  sleepTimer = setTimeout(() => { if (awake) awake.release(); }, 5 * 60000);
+  if (awake || document.hidden || !navigator.wakeLock) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (awake) return lock.release();
+    awake = lock;
+    lock.addEventListener('release', () => { awake = null; });
+  } catch { /* batería baja o sin permiso: se bloquea como siempre */ }
+}
+if (document.body.classList.contains('app')) document.addEventListener('click', keepAwake);
+
+document.querySelector('.bottom p').append(el('small', {}, ` (versión ${VERSION})`));
