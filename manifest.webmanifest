@@ -1,0 +1,44 @@
+{
+  "id": "app.html",
+  "name": "Guitarreando",
+  "short_name": "Guitarreando",
+  "description": "Aprendé guitarra desde cero, gratis y sin anuncios.",
+  "lang": "es-AR",
+  "start_url": "app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e2a95c",
+  "theme_color": "#e2a95c",
+  "categories": [
+    "education",
+    "music"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Afinador",
+      "url": "app.html#/afinador"
+    },
+    {
+      "name": "Mis acordes",
+      "url": "app.html#/acordes"
+    }
+  ]
+}

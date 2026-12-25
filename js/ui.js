@@ -70,3 +70,33 @@ function diagram(key, onTap) {
   }
   return box;
 }
+
+/* App instalable: funciona sin internet después de la primera visita */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+let installEvent = null;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+// Botón donde el navegador deja instalar; en iPhone y iPad, la explicación, porque ahí se hace a mano.
+function installBox() {
+  const box = el('div', { className: 'install' });
+  paintInstall(box);
+  return box;
+}
+function paintInstall(box) {
+  if (installed()) return box.replaceChildren();
+  if (installEvent) {
+    return box.replaceChildren(el('button', { type: 'button', className: 'btn alt', onclick: async () => {
+      const event = installEvent;
+      installEvent = null;
+      await event.prompt();
+      paintAllInstall();
+    } }, 'Instalar la app'));
+  }
+  box.replaceChildren(isApple ? el('p', {}, 'Para tenerla como app: tocá Compartir y después “Agregar a inicio”.') : '');
+}
+const paintAllInstall = () => document.querySelectorAll('.install').forEach(paintInstall);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; paintAllInstall(); });
+addEventListener('appinstalled', () => { installEvent = null; paintAllInstall(); });

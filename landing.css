@@ -104,3 +104,4 @@
 }
 
 .landing .bottom { max-width: none; padding-inline: max(20px, 4vw); }
+.end .install { margin-top: 0; }

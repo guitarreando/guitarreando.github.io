@@ -382,7 +382,8 @@ function home() {
   if (done.size) nodes.push(el('button', { type: 'button', className: 'link', onclick: () => {
     if (confirm('¿Borrar tu progreso y empezar de cero?')) { done.clear(); save(); route(); }
   } }, 'Borrar mi progreso'));
-  if (done.size) nodes.splice(-1, 0, el('p', { className: 'carry' }, el('a', { href: '#/progreso' }, 'Llevar mi progreso a otro dispositivo')));
+  nodes.push(installBox());
+  if (done.size) nodes.splice(-2, 0, el('p', { className: 'carry' }, el('a', { href: '#/progreso' }, 'Llevar mi progreso a otro dispositivo')));
   show(...nodes);
 }
 

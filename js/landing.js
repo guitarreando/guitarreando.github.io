@@ -177,6 +177,7 @@ turn();
 /* Si ya empezó, los botones lo llevan a donde quedó */
 document.querySelector('.brand').prepend(pua());
 $('end-pick').append(pua('happy'));
+$('start-end').after(installBox());
 try {
   const saved = JSON.parse(localStorage.getItem('primeros-acordes'));
   if (Array.isArray(saved) && saved.length) {
