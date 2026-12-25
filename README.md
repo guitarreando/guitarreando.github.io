@@ -41,3 +41,8 @@ HTML, CSS y JavaScript, sin dependencias.
 
 [Grenze](fonts/LICENSE-Grenze.txt) y [Asap](fonts/LICENSE-Asap.txt), de Omnibus-Type, con licencia SIL Open Font.
 
+## Licencia
+
+Copyright (C) 2026 Antonio Serrat. [GNU AGPL versión 3](LICENSE): podés usarlo, copiarlo y modificarlo. Si publicás una versión, aunque sea en otra página web, tenés que compartir su código con esta misma licencia y conservar la autoría.
+
+Las letras y `js/qrcode.js` conservan sus propias licencias. Las canciones son de dominio público.
