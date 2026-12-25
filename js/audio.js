@@ -1,6 +1,6 @@
 // Cuerda pulsada sintetizada (Karplus-Strong): no hacen falta archivos de audio.
 const Sound = (() => {
-  let ctx, out;
+  let ctx, out, stale = false;
   const cache = new Map();
   const live = new Set();
 
@@ -9,6 +9,19 @@ const Sound = (() => {
   function session(type) {
     try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* navegador sin soporte */ }
   }
+
+  // En iPhone el audio puede quedar mudo, aunque diga que anda, después de usar el micrófono o de una pausa.
+  // renew() lo marca y el próximo toque lo arma de nuevo: tiene que ser en un toque para que el celular lo permita.
+  function renew() { stale = true; }
+  function rebuild() {
+    stale = false;
+    if (!ctx) return;
+    const old = ctx;
+    ctx = null;
+    cache.clear();
+    setTimeout(() => old.close().catch(() => {}), 1000);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) renew(); });
 
   function init() {
     if (!ctx) {
@@ -22,7 +35,10 @@ const Sound = (() => {
 
   // Los celulares habilitan el sonido al levantar el dedo, no al apoyarlo.
   for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
-    document.addEventListener(type, () => { if (!ctx || ctx.state !== 'running') init(); }, { capture: true, passive: true });
+    document.addEventListener(type, () => {
+      if (stale) rebuild();
+      if (!ctx || ctx.state !== 'running') init();
+    }, { capture: true, passive: true });
   }
 
   function sample(midi) {
@@ -84,5 +100,5 @@ const Sound = (() => {
     live.clear();
   }
 
-  return { note, chord, stop, session };
+  return { note, chord, stop, session, renew };
 })();

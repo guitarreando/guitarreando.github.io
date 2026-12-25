@@ -67,6 +67,7 @@ async function openMic(size) {
     });
   } catch (e) {
     Sound.session('playback');
+    Sound.renew();
     throw e;
   }
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -87,6 +88,7 @@ async function openMic(size) {
       stream.getTracks().forEach(t => t.stop());
       ctx.close();
       Sound.session('playback');
+      Sound.renew();
     },
   };
 }
