@@ -66,7 +66,7 @@ function songPage(song, at = 0) {
   if (at === last) playPanel(song, box);
   else {
     const [, from, to, html] = song.parts[at];
-    STEPS.tab({ html, ms: song.ms, ...plainBars(song.bars.slice(from - 1, to)) }, box, { ready() {} });
+    STEPS.tab({ html, ms: song.ms, real: song.real, ...plainBars(song.bars.slice(from - 1, to)) }, box, { ready() {} });
     box.append(button(at === last - 1 ? 'Ya la sé, quiero tocarla' : 'Siguiente parte', () => songPage(song, at + 1), false));
   }
   title.focus({ preventScroll: true });
@@ -75,7 +75,7 @@ function songPage(song, at = 0) {
 function playPanel(song, box) {
   const { notes, beats, starts } = plainBars(song.bars);
   const wanted = notes.map(([s, f]) => midiAt(s, f));
-  const tab = tabTable(notes.map(n => [n]), starts);
+  const tab = tabTable(notes.map(n => [n]), starts, beats);
   const cells = notes.map((_, i) => tab.querySelector(`td[data-i="${i}"] span`));
   const big = el('p', { className: 'tuner-note', 'aria-hidden': 'true' }, '♪');
   const status = el('p', { className: 'tuner-status', role: 'status' }, 'Afiná la guitarra, ponete cerca del micrófono y tocá Empezar.');

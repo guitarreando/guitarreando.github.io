@@ -5,11 +5,15 @@ const ODE_END = [[2, 3, 1.5], [2, 1, .5], [2, 1, 2]];
 const NIGHT_A = [[[3, 0, 1.5], [3, 2, .5], [3, 0, 1]], [[4, 2, 3]]];
 const NIGHT_B = [[[3, 2, 2], [3, 2, 1]], [[2, 1, 1.5], [2, 0, .5], [3, 2, 1]], ...NIGHT_A];
 
+// Las dos notitas de “cum-ple” no son parejas: la primera dura el doble.
+const LONG = 2 / 3, SHORT = 1 / 3;
+
+// ms: duración de un tiempo para practicar. real: la de la canción como se toca siempre.
 // bars: un compás por elemento. Si el primero es más corto, la canción arranca antes del tiempo fuerte.
 // parts: [título, primer compás, último compás, indicaciones].
 const SONGS = [
   {
-    id: 'alegria', title: 'Himno a la alegría', by: 'Ludwig van Beethoven', level: 'La más fácil', ms: 650,
+    id: 'alegria', title: 'Himno a la alegría', by: 'Ludwig van Beethoven', level: 'La más fácil', ms: 650, real: 500,
     about: 'Casi todas las notas van seguidas, así que la mano se mueve poco.',
     bars: melody(
       ...ODE_A, [[1, 0, 1.5], [2, 3, .5], [2, 3, 2]],
@@ -24,12 +28,12 @@ const SONGS = [
     ],
   },
   {
-    id: 'cumple', title: 'Feliz cumpleaños', by: 'Mildred y Patty Hill', level: 'Fácil', ms: 700,
+    id: 'cumple', title: 'Feliz cumpleaños', by: 'Mildred y Patty Hill', level: 'Fácil', ms: 700, real: 545,
     about: 'Cuatro frases cortas. La vas a usar toda la vida.',
     bars: melody(
-      [[3, 0, .5], [3, 0, .5]], [[3, 2, 1], [3, 0, 1], [2, 1, 1]], [[2, 0, 2], [3, 0, .5], [3, 0, .5]],
-      [[3, 2, 1], [3, 0, 1], [2, 3, 1]], [[2, 1, 2], [3, 0, .5], [3, 0, .5]],
-      [[1, 3, 1], [1, 0, 1], [2, 1, 1]], [[2, 0, 1], [3, 2, 1], [1, 1, .5], [1, 1, .5]],
+      [[3, 0, LONG], [3, 0, SHORT]], [[3, 2, 1], [3, 0, 1], [2, 1, 1]], [[2, 0, 2], [3, 0, LONG], [3, 0, SHORT]],
+      [[3, 2, 1], [3, 0, 1], [2, 3, 1]], [[2, 1, 2], [3, 0, LONG], [3, 0, SHORT]],
+      [[1, 3, 1], [1, 0, 1], [2, 1, 1]], [[2, 0, 1], [3, 2, 1], [1, 1, LONG], [1, 1, SHORT]],
       [[1, 0, 1], [2, 1, 1], [2, 3, 1]], [[2, 1, 3]]),
     parts: [
       ['Las dos primeras frases', 1, 5, '<p>Las dos empiezan igual, con la 3ª cuerda al aire. En la segunda, la nota más alta sube un poco más.</p>'],
@@ -37,7 +41,7 @@ const SONGS = [
     ],
   },
   {
-    id: 'noche', title: 'Noche de paz', by: 'Franz Xaver Gruber', level: 'Intermedia', ms: 750,
+    id: 'noche', title: 'Noche de paz', by: 'Franz Xaver Gruber', level: 'Intermedia', ms: 750, real: 650,
     about: 'Es lenta, pero salta entre cinco cuerdas.',
     bars: melody(
       ...NIGHT_A, ...NIGHT_A,
@@ -52,7 +56,7 @@ const SONGS = [
     ],
   },
   {
-    id: 'romance', title: 'Romance anónimo', by: 'Anónimo', level: 'Llega hasta el traste 12', ms: 750,
+    id: 'romance', title: 'Romance anónimo', by: 'Anónimo', level: 'Llega hasta el traste 12', ms: 750, real: 640,
     about: 'Solo la melodía, toda en la 1ª cuerda.',
     bars: ROMANCE.map(([m]) => m.map(f => [1, f, 3 / m.length])),
     parts: [

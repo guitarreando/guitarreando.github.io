@@ -120,7 +120,8 @@ const Sound = (() => {
   }
 
   // glide: segundos que tarda en subir hasta la nota, como al tensar una cuerda floja.
-  function note(midi, delay = 0, volume = 0.6, glide = 0) {
+  // length: segundos hasta que se apaga; sin eso, queda sonando.
+  function note(midi, delay = 0, volume = 0.6, glide = 0, length = 0) {
     if (document.hidden && isApple) return; // se juntarían todas al volver
     init();
     const { buffer, rate } = sample(midi);
@@ -136,6 +137,12 @@ const Sound = (() => {
     gain.gain.value = volume;
     src.connect(gain).connect(out);
     src.start(ctx.currentTime + delay);
+    if (length) {
+      const end = ctx.currentTime + delay + length;
+      gain.gain.setValueAtTime(volume, Math.max(ctx.currentTime, end - 0.05));
+      gain.gain.linearRampToValueAtTime(0, end);
+      src.stop(end + 0.02);
+    }
     live.add(src);
     src.onended = () => live.delete(src);
   }

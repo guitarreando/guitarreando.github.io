@@ -68,7 +68,7 @@ const ROMANCE = [
 const romanceMelody = {
   notes: ROMANCE.flatMap(([melody]) => melody.map(f => [1, f])),
   beats: ROMANCE.flatMap(([melody]) => melody.map(() => 3 / melody.length)),
-  bar: 3, ms: 750,
+  bar: 3, ms: 750, real: 640,
 };
 // Cada tiempo se reparte en tres: melodía (con el bajo en el primero), 2ª y 3ª cuerda.
 function romanceArpeggio(from, to) {
@@ -80,7 +80,7 @@ function romanceArpeggio(from, to) {
       beats.push(1 / 3, 1 / 3, 1 / 3);
     });
   });
-  return { notes, beats, bar: 9, ms: 900, soft: true };
+  return { notes, beats, bar: 9, ms: 900, real: 640, soft: true };
 }
 
 const LEVELS = [

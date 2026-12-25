@@ -116,9 +116,10 @@ function tunerPage() {
   show(el('div', { className: 'stack' }, el('h1', {}, 'Afinador'), el('p', {}, 'Tocá de a una cuerda, al aire, y dejala sonar.'), tunerPanel()));
 }
 
+// Las notas largas ocupan más ancho, así el ritmo se ve.
 // Tablatura. Cada columna es una lista de notas simultáneas [cuerda, traste]; starts, las columnas donde empieza un compás.
-function tabTable(columns, starts) {
-  const rows = [1, 2, 3, 4, 5, 6].map(n => `<tr><th scope="row">${n}ª</th>${columns.map((col, i) => { const hit = col.find(([s]) => s === n); return `<td data-i="${i}"${i && starts.includes(i) ? ' class="bar-start"' : ''}>${hit ? `<span>${hit[1]}</span>` : ''}</td>`; }).join('')}</tr>`).join('');
+function tabTable(columns, starts, beats = []) {
+  const rows = [1, 2, 3, 4, 5, 6].map(n => `<tr><th scope="row">${n}ª</th>${columns.map((col, i) => { const hit = col.find(([s]) => s === n); return `<td data-i="${i}"${i && starts.includes(i) ? ' class="bar-start"' : ''}${beats[i] > 1 ? ` style="min-width:${Math.round(36 * beats[i])}px"` : ''}>${hit ? `<span>${hit[1]}</span>` : ''}</td>`; }).join('')}</tr>`).join('');
   return el('div', { className: 'tab', tabIndex: 0, role: 'region', 'aria-label': 'Tablatura', html: `<table>${rows}</table>` });
 }
 
@@ -254,23 +255,24 @@ const STEPS = {
   tab(step, box, api) {
     // Cada columna es una nota [cuerda, traste] o una lista de notas simultáneas.
     const columns = step.notes.map(c => Array.isArray(c[0]) ? c : [c]);
-    const tab = tabTable(columns, step.starts || (step.bar ? columns.map((_, i) => i).filter(i => i % step.bar === 0) : []));
+    const tab = tabTable(columns, step.starts || (step.bar ? columns.map((_, i) => i).filter(i => i % step.bar === 0) : []), step.beats);
     let playing = false;
     const mark = i => tab.querySelectorAll('td').forEach(td => td.classList.toggle('on', +td.dataset.i === i));
-    const stop = () => { quiet(); playing = false; play.textContent = 'Escuchar'; slow.hidden = false; mark(-1); };
+    const stop = () => { quiet(); playing = false; play.textContent = 'Escuchar a ritmo real'; slow.hidden = slowest.hidden = false; mark(-1); };
     const next = (i, ms) => {
       if (i === step.notes.length) return stop();
       mark(i);
       const cell = tab.querySelector('td.on');
       tab.scrollLeft = cell.offsetLeft - tab.clientWidth / 2;
-      columns[i].forEach(([s, f]) => Sound.note(midiAt(s, f), 0, step.soft && s > 1 ? 0.3 : 0.6));
+      columns[i].forEach(([s, f]) => Sound.note(midiAt(s, f), 0, step.soft && s > 1 ? 0.3 : 0.6, 0, step.soft ? 0 : ms * step.beats[i] / 1000));
       later(() => next(i + 1, ms), ms * step.beats[i]);
     };
-    const start = ms => { playing = true; play.textContent = 'Parar'; slow.hidden = true; next(0, ms); };
+    const start = ms => { playing = true; play.textContent = 'Parar'; slow.hidden = slowest.hidden = true; next(0, ms); };
     const beat = step.ms || 600;
-    const play = button('Escuchar', () => playing ? stop() : start(beat));
-    const slow = button('Escuchar lento', () => start(beat * 1.8));
-    box.append(body(step.html), tab, el('div', { className: 'row' }, play, slow));
+    const play = button('Escuchar a ritmo real', () => playing ? stop() : start(step.real || beat));
+    const slow = button('Más lento', () => start(beat * 1.2));
+    const slowest = button('Muy lento', () => start(beat * 1.8));
+    box.append(body(step.html), tab, el('div', { className: 'row' }, play, slow, slowest));
     api.ready();
   },
 
