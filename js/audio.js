@@ -4,13 +4,25 @@ const Sound = (() => {
   const cache = new Map();
   const live = new Set();
 
+  // En iPhone, "playback" hace que suene aunque esté en modo silencio, como un reproductor de música.
+  // Con el micrófono abierto hace falta "play-and-record".
+  function session(type) {
+    try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* navegador sin soporte */ }
+  }
+
   function init() {
     if (!ctx) {
+      session('playback');
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       out = ctx.createDynamicsCompressor();
       out.connect(ctx.destination);
     }
-    if (ctx.state !== 'running') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+
+  // Los celulares habilitan el sonido al levantar el dedo, no al apoyarlo.
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
+    document.addEventListener(type, () => { if (!ctx || ctx.state !== 'running') init(); }, { capture: true, passive: true });
   }
 
   function sample(midi) {
@@ -28,6 +40,10 @@ const Sound = (() => {
     }
     for (let i = 0; i < n; i++) d[i] -= mean;
     for (let i = n; i < d.length; i++) d[i] = 0.998 * 0.5 * (d[i - n] + (d[i - n - 1] || 0));
+    // Mismo volumen para todas las notas: sin esto las graves casi no se oyen en un parlante chico.
+    let peak = 0;
+    for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+    for (let i = 0; i < d.length; i++) d[i] *= 0.8 / peak;
     const fade = Math.floor(sr * 0.4);
     for (let i = 0; i < fade; i++) d[d.length - 1 - i] *= i / fade;
     // El lazo dura n + 0.5 muestras; la velocidad corrige la diferencia para afinar exacto.
@@ -68,5 +84,5 @@ const Sound = (() => {
     live.clear();
   }
 
-  return { note, chord, stop };
+  return { note, chord, stop, session };
 })();

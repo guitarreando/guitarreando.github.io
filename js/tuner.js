@@ -59,9 +59,16 @@ const centsFrom = (hz, midi) => 1200 * Math.log2(hz / (440 * 2 ** ((midi - 69) /
 
 // Abre el micrófono y llama onPitch(hz | null) unas 14 veces por segundo. Devuelve la función para cerrarlo.
 async function listenPitch(onPitch) {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-  });
+  Sound.session('play-and-record');
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+  } catch (e) {
+    Sound.session('playback');
+    throw e;
+  }
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   ctx.resume();
   const analyser = ctx.createAnalyser();
@@ -76,5 +83,6 @@ async function listenPitch(onPitch) {
     clearInterval(timer);
     stream.getTracks().forEach(t => t.stop());
     ctx.close();
+    Sound.session('playback');
   };
 }
