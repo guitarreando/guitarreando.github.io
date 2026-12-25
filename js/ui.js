@@ -138,4 +138,4 @@ async function keepAwake() {
 }
 if (document.body.classList.contains('app')) document.addEventListener('click', keepAwake);
 
-document.querySelector('.bottom p').append(el('small', {}, ` (versión ${VERSION})`));
+document.querySelector('.bottom p').append(el('small', {}, ' (', el('a', { href: (document.body.classList.contains('app') ? '' : 'app.html') + '#/sonido' }, `versión ${VERSION}`), ')'));

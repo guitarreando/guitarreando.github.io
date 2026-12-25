@@ -13,18 +13,43 @@ const Sound = (() => {
   }
   const micOpen = () => mode === 'play-and-record';
 
-  // En iPhone el audio puede quedar mudo, aunque diga que anda, después de usar el micrófono, de bloquearse
-  // o de un rato quieto. Se arma de nuevo en el próximo toque: el celular solo lo permite ahí.
-  let asleep = true, lastTouch = 0, mark = null;
+  // Últimos sucesos, para la pantalla de diagnóstico. No sale del dispositivo.
+  const diary = [];
+  function log(what) {
+    diary.push(`${new Date().toTimeString().slice(0, 8)} ${what}${ctx ? ` [${ctx.state} ${ctx.currentTime.toFixed(1)}]` : ''}`);
+    if (diary.length > 40) diary.shift();
+  }
+
+  // Al bloquearse o salir de la app, iOS cierra la salida de sonido pero el audio sigue diciendo que anda.
+  // La reabre una pausa que haya terminado de verdad seguida de un resume(), y tiene que ser en un toque.
+  // Un resume() antes de que termine la pausa la deja muda.
+  // Mismo problema y solución: https://github.com/pixijs/sound/pull/423
+  let repairing = 0, lastTouch = 0, mark = null;
   function renew() { stale = true; }
-  function rebuild() {
+  function repair() {
+    const mine = ctx, id = ++repairing;
     stale = false;
-    asleep = true;
-    if (!ctx) return;
-    const old = ctx;
-    ctx = null;
     mark = null;
-    setTimeout(() => old.close().catch(() => {}), 1000);
+    log('reparar');
+    const done = () => { if (repairing === id) repairing = 0; };
+    // iOS puede dejar la pausa sin terminar: pasado un segundo se permite otro intento.
+    setTimeout(done, 1000);
+    const paused = mine.state === 'interrupted' ? Promise.resolve() : mine.suspend();
+    paused.then(() => (mine === ctx && !document.hidden ? mine.resume() : undefined))
+      .catch(e => log('falló ' + e.name))
+      .then(() => { done(); log('reparado'); });
+    // Si el reloj sigue quieto, se descarta: el próximo toque arma uno nuevo, con el viejo ya cerrado.
+    setTimeout(() => {
+      if (mine !== ctx || document.hidden) return;
+      const before = mine.currentTime;
+      setTimeout(() => {
+        if (mine !== ctx || document.hidden || mine.currentTime > before) return;
+        log('sigue quieto, se descarta');
+        ctx = null;
+        repairing = 0;
+        mine.close().catch(() => {});
+      }, 400);
+    }, 1200);
   }
   // El reloj del audio tiene que avanzar igual que el real. Si se atrasó, estuvo frenado.
   function stuck(now) {
@@ -32,36 +57,38 @@ const Sound = (() => {
     mark = ctx && ctx.state === 'running' ? { real: now, audio: ctx.currentTime } : null;
     return late > 2;
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) renew(); });
-  addEventListener('pagehide', renew);
+  document.addEventListener('visibilitychange', () => {
+    log(document.hidden ? 'sale' : 'vuelve');
+    if (!document.hidden || !isApple || !ctx) return;
+    stop();
+    renew();
+    ctx.suspend().catch(() => {});
+  });
 
   function init() {
     if (!ctx) {
-      if (!micOpen()) { session('auto'); session('playback'); }
+      if (!micOpen()) session('playback');
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (rate !== ctx.sampleRate) { cache.clear(); rate = ctx.sampleRate; }
       out = ctx.createDynamicsCompressor();
       out.connect(ctx.destination);
+      stale = false;
+      log('nuevo');
     }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running' && !repairing) ctx.resume().catch(() => {});
   }
-
-  // Un audio común y mudo, de una décima de segundo: despierta la salida de sonido del iPhone.
-  const silence = 'data:audio/wav;base64,' + btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0' + '\x80'.repeat(800));
 
   // Los celulares habilitan el sonido al levantar el dedo, no al apoyarlo.
   for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
-    document.addEventListener(type, () => {
+    document.addEventListener(type, e => {
+      if (type === 'pointerup' && e.pointerType !== 'mouse') return; // con el dedo vale touchend
       const now = Date.now();
-      const idle = now - lastTouch > 15000 && !live.size;
+      const idle = isApple && now - lastTouch > 15000 && !live.size;
       lastTouch = now;
       const late = stuck(now);
-      if (!micOpen() && (stale || idle || late)) rebuild();
+      if (repairing) return;
+      if (ctx && !micOpen() && (stale || idle || late)) return repair();
       if (!ctx || ctx.state !== 'running') init();
-      if (asleep && type !== 'pointerup' && !micOpen()) {
-        asleep = false;
-        new Audio(silence).play().catch(() => {});
-      }
     }, { capture: true, passive: true });
   }
 
@@ -94,6 +121,7 @@ const Sound = (() => {
 
   // glide: segundos que tarda en subir hasta la nota, como al tensar una cuerda floja.
   function note(midi, delay = 0, volume = 0.6, glide = 0) {
+    if (document.hidden && isApple) return; // se juntarían todas al volver
     init();
     const { buffer, rate } = sample(midi);
     const src = ctx.createBufferSource();
@@ -124,5 +152,11 @@ const Sound = (() => {
     live.clear();
   }
 
-  return { note, chord, stop, session, renew };
+  // Texto para la pantalla de diagnóstico.
+  function report() {
+    return [`Versión ${VERSION}`, navigator.userAgent, `App instalada: ${installed() ? 'sí' : 'no'}`,
+      `Modo: ${navigator.audioSession ? navigator.audioSession.type : 'sin soporte'}`, ...diary].join('\n');
+  }
+
+  return { note, chord, stop, session, renew, report };
 })();

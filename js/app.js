@@ -538,6 +538,24 @@ function receiveProgress(code) {
     }, false), el('a', { className: 'btn alt', href: '#/' }, 'Ahora no'))));
 }
 
+// Diagnóstico del sonido. Se llega tocando el número de versión.
+function soundPage() {
+  const text = el('pre', { className: 'diary' });
+  const status = el('p', { role: 'status', className: 'soft' });
+  const update = () => { text.textContent = Sound.report(); };
+  const test = button('Probar sonido', () => { Sound.note(64); update(); later(update, 1800); }, false);
+  const copy = button('Copiar diagnóstico', async () => {
+    update();
+    try { await navigator.clipboard.writeText(text.textContent); status.textContent = 'Copiado.'; }
+    catch { status.textContent = 'No pude copiarlo. Sacale una captura.'; }
+  });
+  show(el('div', { className: 'stack' }, el('h1', {}, '¿No suena?'),
+    el('p', {}, 'Tocá “Probar sonido”. Si no escuchás nada, tocalo otra vez a los dos segundos. Si sigue igual, cerrá la app del todo y volvé a abrirla.'),
+    el('div', { className: 'row' }, test, copy), status, text,
+    el('p', { className: 'soft' }, 'Esto queda en tu dispositivo. Solo sale si lo copiás y lo mandás.')));
+  update();
+}
+
 function route() {
   quiet();
   const [, page, id] = location.hash.split('/');
@@ -547,6 +565,7 @@ function route() {
   });
   if (page === 'acordes') return chords();
   if (page === 'afinador') return tunerPage();
+  if (page === 'sonido') return soundPage();
   if (page === 'canciones') return songsPage();
   const song = page === 'cancion' && SONGS.find(s => s.id === id);
   if (song) return songPage(song);
