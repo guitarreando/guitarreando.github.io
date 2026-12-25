@@ -223,3 +223,24 @@ a.lesson:hover .pua { transform: rotate(-10deg) scale(1.08); }
 .install { margin-top: 20px; } .install:empty { display: none; }
 .paste label { font-weight: 600; } .paste [role="alert"]:empty { display: none; }
 .link-field::placeholder { color: var(--soft); opacity: 1; }
+
+/* Canciones: una lista sobre cuerdas, de la más gruesa a la más fina */
+.songs { list-style: none; margin: 0; padding: 0; width: 100%; }
+.songs li:nth-child(1) { --w: 5px; } .songs li:nth-child(2) { --w: 4px; } .songs li:nth-child(3) { --w: 3px; } .songs li:nth-child(4) { --w: 2px; }
+.songs li { border-top: var(--w, 2px) solid var(--ink); }
+.song { display: grid; grid-template-columns: 52px 1fr; gap: 4px 18px; align-items: center; padding: 20px 0; color: var(--ink); text-decoration: none; }
+.song > .pua { transition: transform .2s; } .song:hover > .pua { transform: rotate(-10deg) scale(1.08); }
+.song .words { display: grid; } .song .name { font: 700 1.6rem/1.15 var(--display); } .song:hover .name { text-decoration: underline; text-decoration-thickness: 2px; }
+.song small { color: var(--soft); font-size: 1rem; line-height: 1.4; }
+.score { grid-column: 2; display: flex; align-items: center; gap: 12px; }
+.picks { display: flex; gap: 4px; } .picks .pua { width: 30px; } .stack > .picks .pua { width: 64px; }
+.picks .empty .body { fill: none; stroke: var(--line); stroke-width: 6; }
+.total strong { font: 700 2.4rem/1 var(--display); }
+.tab .hit { background: var(--good); color: var(--bg); } .tab .next { outline: 3px solid var(--p2); }
+.tab .missed { color: var(--bad); text-decoration: line-through; }
+.stack > audio { width: min(100%, 460px); }
+.stack h2:focus { outline: none; }
+.bottom nav { flex-wrap: wrap; gap: 0 22px; }
+@media (min-width: 640px) { .song { grid-template-columns: 64px 1fr auto; } .song > .pua { width: 64px; } .score { grid-column: 3; flex-direction: column; gap: 4px; } }
+@media (max-width: 400px) { .app .top nav { gap: 16px; font-size: 1.02rem; } }
+@media (max-width: 350px) { .app .top nav { gap: 11px; font-size: .92rem; } }

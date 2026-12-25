@@ -17,6 +17,7 @@ function quiet() {
   timers = [];
   Sound.stop();
   if (closeMic) closeMic();
+  dropClip();
   document.querySelector('.confetti')?.remove();
 }
 
@@ -103,9 +104,7 @@ function tunerPanel() {
       toggle.textContent = 'Apagar micrófono';
       say(target ? `Tocá la ${target.n}ª cuerda.` : 'Tocá una cuerda.');
     } catch (e) {
-      say(e.name === 'NotAllowedError' ? 'No hay permiso para usar el micrófono. Habilitalo en el navegador y probá de nuevo.'
-        : e.name === 'NotFoundError' ? 'No encontré ningún micrófono conectado.'
-        : 'No pude abrir el micrófono. Fijate si lo está usando otra aplicación.');
+      say(micProblem(e));
     } finally { toggle.disabled = false; }
   }, false);
 
@@ -115,6 +114,12 @@ function tunerPanel() {
 }
 function tunerPage() {
   show(el('div', { className: 'stack' }, el('h1', {}, 'Afinador'), el('p', {}, 'Tocá de a una cuerda, al aire, y dejala sonar.'), tunerPanel()));
+}
+
+// Tablatura. Cada columna es una lista de notas simultáneas [cuerda, traste]; starts, las columnas donde empieza un compás.
+function tabTable(columns, starts) {
+  const rows = [1, 2, 3, 4, 5, 6].map(n => `<tr><th scope="row">${n}ª</th>${columns.map((col, i) => { const hit = col.find(([s]) => s === n); return `<td data-i="${i}"${i && starts.includes(i) ? ' class="bar-start"' : ''}>${hit ? `<span>${hit[1]}</span>` : ''}</td>`; }).join('')}</tr>`).join('');
+  return el('div', { className: 'tab', tabIndex: 0, role: 'region', 'aria-label': 'Tablatura', html: `<table>${rows}</table>` });
 }
 
 /* Tipos de paso: reciben (paso, contenedor, api). api.ready() habilita Seguir. */
@@ -249,8 +254,7 @@ const STEPS = {
   tab(step, box, api) {
     // Cada columna es una nota [cuerda, traste] o una lista de notas simultáneas.
     const columns = step.notes.map(c => Array.isArray(c[0]) ? c : [c]);
-    const rows = [1, 2, 3, 4, 5, 6].map(n => `<tr><th scope="row">${n}ª</th>${columns.map((col, i) => { const hit = col.find(([s]) => s === n); return `<td data-i="${i}"${step.bar && i && i % step.bar === 0 ? ' class="bar-start"' : ''}>${hit ? `<span>${hit[1]}</span>` : ''}</td>`; }).join('')}</tr>`).join('');
-    const tab = el('div', { className: 'tab', tabIndex: 0, role: 'region', 'aria-label': 'Tablatura', html: `<table>${rows}</table>` });
+    const tab = tabTable(columns, step.starts || (step.bar ? columns.map((_, i) => i).filter(i => i % step.bar === 0) : []));
     let playing = false;
     const mark = i => tab.querySelectorAll('td').forEach(td => td.classList.toggle('on', +td.dataset.i === i));
     const stop = () => { quiet(); playing = false; play.textContent = 'Escuchar'; slow.hidden = false; mark(-1); };
@@ -363,7 +367,7 @@ function neck() {
 function home() {
   const next = LESSONS.findIndex(l => !done.has(l.id));
   const intro = el('div', { className: 'hello' });
-  if (next === -1) intro.append(el('h1', {}, 'Llegaste al traste 12'), el('p', {}, 'Ya tocás cinco acordes y una canción. Repasá los cambios unos minutos por día.'), el('a', { className: 'btn', href: '#/acordes' }, 'Ver mis acordes'));
+  if (next === -1) intro.append(el('h1', {}, 'Llegaste al traste 12'), el('p', {}, 'Ya tocás cinco acordes y una canción. Ahora sumá púas tocando más canciones.'), el('a', { className: 'btn', href: '#/canciones' }, 'Ver canciones'));
   else intro.append(
     el('h1', {}, done.size ? 'Seguí donde dejaste' : 'Aprendé guitarra desde cero'),
     el('p', {}, done.size ? `Vas por el traste ${next + 1} de ${LESSONS.length}.` : 'Cada lección es un traste. Traé tu guitarra y pasá el dedo por estas cuerdas: suenan.'),
@@ -379,11 +383,12 @@ function home() {
     return el('li', {}, state === 'locked' ? el('div', { className: 'lesson locked' }, ...inside) : el('a', { className: 'lesson ' + state, href: '#/leccion/' + l.id }, ...inside));
   }))));
   const nodes = [intro, el('div', { className: 'fretboard' }, neck(), ...levels)];
-  if (done.size) nodes.push(el('button', { type: 'button', className: 'link', onclick: () => {
-    if (confirm('¿Borrar tu progreso y empezar de cero?')) { done.clear(); save(); route(); }
+  const some = done.size || totalPoints();
+  if (some) nodes.push(el('button', { type: 'button', className: 'link', onclick: () => {
+    if (confirm('¿Borrar tus lecciones y puntos, y empezar de cero?')) { done.clear(); save(); best = {}; saveSongs(); route(); }
   } }, 'Borrar mi progreso'));
   nodes.push(installBox());
-  nodes.splice(done.size ? -2 : -1, 0, el('p', { className: 'carry' }, el('a', { href: '#/progreso' }, done.size ? 'Llevar o traer mi progreso' : 'Traer mi progreso de otro dispositivo')));
+  nodes.splice(some ? -2 : -1, 0, el('p', { className: 'carry' }, el('a', { href: '#/progreso' }, some ? 'Llevar o traer mi progreso' : 'Traer mi progreso de otro dispositivo')));
   show(...nodes);
 }
 
@@ -441,21 +446,30 @@ function chords() {
   el('div', { className: 'chords' }, ...mine.map(l => el('div', {}, el('h2', {}, l.title), ...(board => [board, button('Escuchar', () => strum(l.chord, board))])(diagram(l.chord))))));
 }
 
-/* Progreso en un link: 1-<número en hexadecimal>, un bit por lección. No pasa por ningún servidor. */
+/* Progreso en un link: 1-<lecciones>, o 2-<lecciones>-<puntos>. Las lecciones son un número hexadecimal,
+   un bit cada una; los puntos, dos cifras hexadecimales por canción. No pasa por ningún servidor. */
 const SITE = 'https://guitarreando.github.io/app.html';
 function progressLink() {
   const bits = PROGRESS_ORDER.reduce((n, id, i) => done.has(id) ? n + 2 ** i : n, 0);
   const base = location.protocol === 'https:' ? location.origin + location.pathname : SITE;
-  return `${base}#/progreso/1-${bits.toString(16)}`;
+  const points = SONG_ORDER.map(id => (best[id] || 0).toString(16).padStart(2, '0')).join('');
+  return `${base}#/progreso/${totalPoints() ? `2-${bits.toString(16)}-${points}` : `1-${bits.toString(16)}`}`;
 }
-// Devuelve las lecciones del link, o null si no es válido.
+// Devuelve { ids, songs } con lo que trae el link, o null si no es válido.
 function readProgress(code) {
-  if (!/^1-[0-9a-f]{1,8}$/.test(code)) return null;
-  const bits = parseInt(code.slice(2), 16);
+  const m = code.match(/^(?:1-([0-9a-f]{1,8})|2-([0-9a-f]{1,8})-((?:[0-9a-f]{2}){1,40}))$/);
+  if (!m) return null;
+  const bits = parseInt(m[1] || m[2], 16);
   const ids = PROGRESS_ORDER.filter((_, i) => Math.floor(bits / 2 ** i) % 2);
-  return ids.length ? ids : null;
+  const songs = {};
+  for (const [i, pair] of (m[3] ? m[3].match(/../g) : []).entries()) {
+    const points = parseInt(pair, 16);
+    if (points > 100) return null;
+    if (points && SONG_ORDER[i]) songs[SONG_ORDER[i]] = points;
+  }
+  return ids.length || Object.keys(songs).length ? { ids, songs } : null;
 }
-const count = n => n === 1 ? '1 lección' : `${n} lecciones`;
+const count = (lessons, songs) => [lessons && (lessons === 1 ? '1 lección' : `${lessons} lecciones`), songs && (songs === 1 ? 'el puntaje de 1 canción' : `el puntaje de ${songs} canciones`)].filter(Boolean).join(' y ');
 
 // Campo para pegar el link. Hace falta en la app instalada: ahí los links se abren en el navegador, no en la app.
 function pasteBox() {
@@ -465,7 +479,7 @@ function pasteBox() {
     e.preventDefault();
     const text = field.value.trim();
     // Sirve el link entero, aunque venga dentro de un mensaje, o el código solo
-    const found = text.match(/progreso\/(1-[0-9a-f]{1,8})(?![0-9a-z])/i) || text.match(/^(1-[0-9a-f]{1,8})$/i);
+    const found = text.match(/progreso\/([12]-[0-9a-f-]+)(?![0-9a-z])/i) || text.match(/^([12]-[0-9a-f-]+)$/i);
     const code = found && found[1].toLowerCase();
     if (code && readProgress(code)) { location.hash = `#/progreso/${code}`; return; }
     error.textContent = text ? 'Ese link no funciona. Copialo entero desde el otro dispositivo.' : 'Primero pegá el link.';
@@ -475,7 +489,7 @@ function pasteBox() {
 }
 
 function sendProgress() {
-  if (!done.size) {
+  if (!done.size && !totalPoints()) {
     return show(el('div', { className: 'stack' }, el('h1', {}, 'Traé tu progreso'), el('p', {}, 'En el otro dispositivo, entrá a “Llevar o traer mi progreso” y copiá el link.'), pasteBox()));
   }
   const link = progressLink();
@@ -489,9 +503,9 @@ function sendProgress() {
   if (navigator.share) actions.append(button('Compartir', () => navigator.share({ title: 'Mi progreso en Guitarreando', url: link }).catch(() => {})));
   const qr = el('div', { className: 'qr' });
   show(el('div', { className: 'stack' }, el('h1', {}, 'Llevá tu progreso a otro dispositivo'),
-    el('p', {}, `Escaneá este código con el otro dispositivo, o mandate el link. Lleva ${count(done.size)}.`),
+    el('p', {}, `Escaneá este código con el otro dispositivo, o mandate el link. Lleva ${count(done.size, Object.keys(best).length)}.`),
     qr, field, actions, status,
-    el('p', { className: 'soft' }, 'También sirve de respaldo. Guarda lo que hiciste hasta hoy: si avanzás más, hacé uno nuevo. Solo lleva qué lecciones terminaste, ningún dato tuyo.'),
+    el('p', { className: 'soft' }, 'También sirve de respaldo. Guarda lo que hiciste hasta hoy: si avanzás más, hacé uno nuevo. Solo lleva qué lecciones terminaste y tus puntos, ningún dato tuyo.'),
     el('h2', {}, 'Traer progreso a este dispositivo'), pasteBox()));
   const draw = () => {
     const code = qrcode(0, 'M');
@@ -507,16 +521,19 @@ function sendProgress() {
 }
 
 function receiveProgress(code) {
-  const ids = readProgress(code);
+  const got = readProgress(code);
   const go = label => el('a', { className: 'btn', href: '#/' }, label);
-  if (!ids) return show(el('div', { className: 'stack' }, el('h1', {}, 'Este link no funciona'), el('p', {}, 'Puede estar cortado. Copialo entero desde el otro dispositivo, o escaneá el código QR. Tu progreso en este dispositivo no cambió.'), go('Ir a las lecciones')));
-  const extra = ids.filter(id => !done.has(id));
-  if (!extra.length) return show(el('div', { className: 'stack' }, el('h1', {}, 'Ya tenés todo este progreso'), el('p', {}, 'Este dispositivo tiene las mismas lecciones, o más.'), go('Ir a las lecciones')));
+  if (!got) return show(el('div', { className: 'stack' }, el('h1', {}, 'Este link no funciona'), el('p', {}, 'Puede estar cortado. Copialo entero desde el otro dispositivo, o escaneá el código QR. Tu progreso en este dispositivo no cambió.'), go('Ir a las lecciones')));
+  const extra = got.ids.filter(id => !done.has(id));
+  const better = Object.keys(got.songs).filter(id => got.songs[id] > (best[id] || 0));
+  if (!extra.length && !better.length) return show(el('div', { className: 'stack' }, el('h1', {}, 'Ya tenés todo este progreso'), el('p', {}, 'Este dispositivo tiene lo mismo, o más.'), go('Ir a las lecciones')));
   show(el('div', { className: 'stack' }, el('h1', {}, 'Traer tu progreso'),
-    el('p', {}, `Este link suma ${count(extra.length)} a este dispositivo.${done.size ? ' No se pierde nada de lo que ya hiciste acá.' : ''}`),
+    el('p', {}, `Este link suma ${count(extra.length, better.length)} a este dispositivo.${done.size || totalPoints() ? ' No se pierde nada de lo que ya hiciste acá.' : ''}`),
     el('div', { className: 'row' }, button('Sumar a este dispositivo', () => {
       extra.forEach(id => done.add(id));
       save();
+      better.forEach(id => { best[id] = got.songs[id]; });
+      saveSongs();
       location.replace('#/');
     }, false), el('a', { className: 'btn alt', href: '#/' }, 'Ahora no'))));
 }
@@ -525,11 +542,14 @@ function route() {
   quiet();
   const [, page, id] = location.hash.split('/');
   document.querySelectorAll('[data-nav]').forEach(a => {
-    if (a.dataset.nav === (['acordes', 'afinador'].includes(page) ? page : 'home')) a.setAttribute('aria-current', 'page');
+    if (a.dataset.nav === (['acordes', 'afinador', 'canciones'].includes(page) ? page : page === 'cancion' ? 'canciones' : 'home')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   if (page === 'acordes') return chords();
   if (page === 'afinador') return tunerPage();
+  if (page === 'canciones') return songsPage();
+  const song = page === 'cancion' && SONGS.find(s => s.id === id);
+  if (song) return songPage(song);
   if (page === 'progreso') return id ? receiveProgress(id) : sendProgress();
   const i = LESSONS.findIndex(l => l.id === id);
   if (page === 'leccion' && i >= 0 && isOpen(i)) return lesson(i);

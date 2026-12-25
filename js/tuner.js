@@ -57,8 +57,8 @@ function detectPitch(input, sampleRate) {
 
 const centsFrom = (hz, midi) => 1200 * Math.log2(hz / (440 * 2 ** ((midi - 69) / 12)));
 
-// Abre el micrófono y llama onPitch(hz | null) unas 14 veces por segundo. Devuelve la función para cerrarlo.
-async function listenPitch(onPitch) {
+// Abre el micrófono. each(ms, fn) entrega fn(muestras, milisegundos) cada tanto; close() lo apaga.
+async function openMic(size) {
   Sound.session('play-and-record');
   let stream;
   try {
@@ -72,17 +72,31 @@ async function listenPitch(onPitch) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   ctx.resume();
   const analyser = ctx.createAnalyser();
-  analyser.fftSize = 8192;
+  analyser.fftSize = size;
   ctx.createMediaStreamSource(stream).connect(analyser);
-  const data = new Float32Array(analyser.fftSize);
-  const timer = setInterval(() => {
-    analyser.getFloatTimeDomainData(data);
-    onPitch(detectPitch(data, ctx.sampleRate));
-  }, 70);
-  return () => {
-    clearInterval(timer);
-    stream.getTracks().forEach(t => t.stop());
-    ctx.close();
-    Sound.session('playback');
+  const data = new Float32Array(size);
+  let timer;
+  return {
+    stream,
+    rate: ctx.sampleRate,
+    each(ms, fn) {
+      timer = setInterval(() => { analyser.getFloatTimeDomainData(data); fn(data, ctx.currentTime * 1000); }, ms);
+    },
+    close() {
+      clearInterval(timer);
+      stream.getTracks().forEach(t => t.stop());
+      ctx.close();
+      Sound.session('playback');
+    },
   };
+}
+const micProblem = e => e.name === 'NotAllowedError' ? 'No hay permiso para usar el micrófono. Habilitalo en el navegador y probá de nuevo.'
+  : e.name === 'NotFoundError' ? 'No encontré ningún micrófono conectado.'
+  : 'No pude abrir el micrófono. Fijate si lo está usando otra aplicación.';
+
+// Llama onPitch(hz | null) unas 14 veces por segundo. Devuelve la función para cerrar el micrófono.
+async function listenPitch(onPitch) {
+  const mic = await openMic(8192);
+  mic.each(70, data => onPitch(detectPitch(data, mic.rate)));
+  return mic.close;
 }
