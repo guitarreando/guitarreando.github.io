@@ -33,6 +33,7 @@ HTML, CSS y JavaScript, sin dependencias.
 | `js/audio.js` | El sonido de las cuerdas |
 | `js/tuner.js` | La detección de notas del afinador |
 | `js/ui.js` | Piezas que comparten la portada y la app |
+| `js/qrcode.js` | Genera el código QR. De [Kazuhiko Arase](https://github.com/kazuhikoarase/qrcode-generator), licencia MIT |
 
 ## Letras
 

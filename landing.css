@@ -102,3 +102,5 @@
   .levels { grid-template-columns: repeat(4, 1fr); }
   .tune { grid-template-columns: 1fr 1.1fr; gap: 80px; }
 }
+
+.landing .bottom { max-width: none; padding-inline: max(20px, 4vw); }

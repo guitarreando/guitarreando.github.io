@@ -382,6 +382,7 @@ function home() {
   if (done.size) nodes.push(el('button', { type: 'button', className: 'link', onclick: () => {
     if (confirm('¿Borrar tu progreso y empezar de cero?')) { done.clear(); save(); route(); }
   } }, 'Borrar mi progreso'));
+  if (done.size) nodes.splice(-1, 0, el('p', { className: 'carry' }, el('a', { href: '#/progreso' }, 'Llevar mi progreso a otro dispositivo')));
   show(...nodes);
 }
 
@@ -439,6 +440,68 @@ function chords() {
   el('div', { className: 'chords' }, ...mine.map(l => el('div', {}, el('h2', {}, l.title), ...(board => [board, button('Escuchar', () => strum(l.chord, board))])(diagram(l.chord))))));
 }
 
+/* Progreso en un link: 1-<número en hexadecimal>, un bit por lección. No pasa por ningún servidor. */
+const SITE = 'https://guitarreando.github.io/app.html';
+function progressLink() {
+  const bits = PROGRESS_ORDER.reduce((n, id, i) => done.has(id) ? n + 2 ** i : n, 0);
+  const base = location.protocol === 'https:' ? location.origin + location.pathname : SITE;
+  return `${base}#/progreso/1-${bits.toString(16)}`;
+}
+// Devuelve las lecciones del link, o null si no es válido.
+function readProgress(code) {
+  if (!/^1-[0-9a-f]{1,8}$/.test(code)) return null;
+  const bits = parseInt(code.slice(2), 16);
+  const ids = PROGRESS_ORDER.filter((_, i) => Math.floor(bits / 2 ** i) % 2);
+  return ids.length ? ids : null;
+}
+const count = n => n === 1 ? '1 lección' : `${n} lecciones`;
+
+function sendProgress() {
+  if (!done.size) {
+    return show(el('div', { className: 'stack' }, el('h1', {}, 'Todavía no hay progreso para llevar'), el('p', {}, 'Terminá una lección y volvé. Si tenés un link de otro dispositivo, abrilo en este.'), el('a', { className: 'btn', href: '#/' }, 'Ir a las lecciones')));
+  }
+  const link = progressLink();
+  const status = el('p', { role: 'status', className: 'soft' });
+  const field = el('input', { type: 'text', readOnly: true, value: link, className: 'link-field', 'aria-label': 'Tu link de progreso', onfocus: e => e.target.select() });
+  const copy = button('Copiar link', async () => {
+    try { await navigator.clipboard.writeText(link); status.textContent = 'Link copiado.'; }
+    catch { field.focus(); field.select(); status.textContent = 'No pude copiarlo. Está seleccionado: copialo a mano.'; }
+  }, false);
+  const actions = el('div', { className: 'row' }, copy);
+  if (navigator.share) actions.append(button('Compartir', () => navigator.share({ title: 'Mi progreso en Guitarreando', url: link }).catch(() => {})));
+  const qr = el('div', { className: 'qr' });
+  show(el('div', { className: 'stack' }, el('h1', {}, 'Llevá tu progreso a otro dispositivo'),
+    el('p', {}, `Escaneá este código con el otro dispositivo, o mandate el link. Lleva ${count(done.size)}.`),
+    qr, field, actions, status,
+    el('p', { className: 'soft' }, 'También sirve de respaldo. Guarda lo que hiciste hasta hoy: si avanzás más, hacé uno nuevo. Solo lleva qué lecciones terminaste, ningún dato tuyo.')));
+  const draw = () => {
+    const code = qrcode(0, 'M');
+    code.addData(link);
+    code.make();
+    const n = code.getModuleCount();
+    let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+    qr.innerHTML = `<svg viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="Código QR con tu link de progreso" shape-rendering="crispEdges"><path d="${d}"/></svg>`;
+  };
+  if (window.qrcode) return draw();
+  document.head.append(el('script', { src: 'js/qrcode.js', onload: draw, onerror: () => qr.remove() }));
+}
+
+function receiveProgress(code) {
+  const ids = readProgress(code);
+  const go = label => el('a', { className: 'btn', href: '#/' }, label);
+  if (!ids) return show(el('div', { className: 'stack' }, el('h1', {}, 'Este link no funciona'), el('p', {}, 'Puede estar cortado. Copialo entero desde el otro dispositivo, o escaneá el código QR. Tu progreso en este dispositivo no cambió.'), go('Ir a las lecciones')));
+  const extra = ids.filter(id => !done.has(id));
+  if (!extra.length) return show(el('div', { className: 'stack' }, el('h1', {}, 'Ya tenés todo este progreso'), el('p', {}, 'Este dispositivo tiene las mismas lecciones, o más.'), go('Ir a las lecciones')));
+  show(el('div', { className: 'stack' }, el('h1', {}, 'Traer tu progreso'),
+    el('p', {}, `Este link suma ${count(extra.length)} a este dispositivo.${done.size ? ' No se pierde nada de lo que ya hiciste acá.' : ''}`),
+    el('div', { className: 'row' }, button('Sumar a este dispositivo', () => {
+      extra.forEach(id => done.add(id));
+      save();
+      location.replace('#/');
+    }, false), el('a', { className: 'btn alt', href: '#/' }, 'Ahora no'))));
+}
+
 function route() {
   quiet();
   const [, page, id] = location.hash.split('/');
@@ -448,6 +511,7 @@ function route() {
   });
   if (page === 'acordes') return chords();
   if (page === 'afinador') return tunerPage();
+  if (page === 'progreso') return id ? receiveProgress(id) : sendProgress();
   const i = LESSONS.findIndex(l => l.id === id);
   if (page === 'leccion' && i >= 0 && isOpen(i)) return lesson(i);
   home();

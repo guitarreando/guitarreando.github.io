@@ -164,3 +164,7 @@ const LEVELS = [
   ] },
 ];
 const LESSONS = LEVELS.flatMap(l => l.lessons);
+
+// Orden de las lecciones dentro del link de progreso. Las nuevas se agregan al final:
+// cambiar el orden rompe los links que la gente ya guardó.
+const PROGRESS_ORDER = ['partes', 'cuerdas', 'afinar', 'dedos', 'diagramas', 'tablatura', 'acorde-Em', 'acorde-Am', 'acorde-E', 'acorde-D', 'acorde-A', 'romance'];

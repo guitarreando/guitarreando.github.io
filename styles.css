@@ -209,3 +209,14 @@ a.lesson:hover .pua { transform: rotate(-10deg) scale(1.08); }
 .scale-place { width: 100%; }
 .low button { height: calc(56px + var(--h) * 4px); padding-top: 7px; }
 .scale-place .diagram { width: min(100%, 225px); margin-top: -14px; }
+
+/* Link de progreso. El QR va siempre oscuro sobre claro, si no los celulares no lo leen */
+.carry { margin-top: 28px; }
+.qr { width: min(100%, 270px); aspect-ratio: 1; background: #fff5e4; border-radius: 6px; }
+.qr svg { display: block; width: 100%; } .qr path { fill: #29110a; }
+.link-field { width: min(100%, 460px); min-height: 48px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; }
+
+.bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 24px; max-width: 720px; margin: auto; padding: 18px 20px 26px; color: var(--soft); }
+.bottom nav { display: flex; gap: 22px; }
+.bottom a { padding: 10px 0; color: var(--ink); font-weight: 600; }
+@media (min-width: 900px) { .app .bottom { max-width: 960px; } }
