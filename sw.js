@@ -4,7 +4,7 @@
 const CACHE = 'guitarreando-1';
 const FILES = [
   './', 'index.html', 'app.html', 'styles.css', 'landing.css', 'pua.svg', 'manifest.webmanifest',
-  'js/version.js', 'js/data.js', 'js/audio.js', 'js/ui.js', 'js/tuner.js', 'js/songs.js', 'js/listen.js', 'js/play.js', 'js/app.js', 'js/landing.js', 'js/qrcode.js',
+  'js/version.js', 'js/data.js', 'js/chords.js', 'js/audio.js', 'js/ui.js', 'js/tuner.js', 'js/songs.js', 'js/listen.js', 'js/play.js', 'js/app.js', 'js/landing.js', 'js/qrcode.js',
   'fonts/asap-latin-wght-normal.woff2', 'fonts/grenze-latin-700-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
 ];

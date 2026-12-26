@@ -8,8 +8,8 @@
   --grain: rgb(120 62 14 / .13);
   --rosewood: #43190f; --rosewood-2: #562317; --metal: #d9c3a8; --bone: #fff0d6; --string: #f3dcb6;
   --spruce: #f4c47c;
-  /* Púas, una por nivel: turquesa, ámbar, carey rojo, nácar */
-  --p1: #45ab9b; --p2: #f5b52e; --p3: #df5238; --p4: #f7ead0;
+  /* Púas, una por nivel: turquesa, ámbar, carey rojo, nácar, azul, verde, rosa */
+  --p1: #45ab9b; --p2: #f5b52e; --p3: #df5238; --p4: #f7ead0; --p5: #86a9e0; --p6: #a3bf52; --p7: #e59ab0;
   --face: #29110a;
   --display: Grenze, Georgia, serif;
 }
@@ -22,7 +22,7 @@
     --rosewood: #170b08; --rosewood-2: #24120d; --spruce: #d99a45;
   }
 }
-.l1 { --pick: var(--p1); } .l2 { --pick: var(--p2); } .l3 { --pick: var(--p3); } .l4 { --pick: var(--p4); }
+.l1 { --pick: var(--p1); } .l2 { --pick: var(--p2); } .l3 { --pick: var(--p3); } .l4 { --pick: var(--p4); } .l5 { --pick: var(--p5); } .l6 { --pick: var(--p6); } .l7 { --pick: var(--p7); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -130,6 +130,7 @@ a.lesson:hover .pua { transform: rotate(-10deg) scale(1.08); }
 .diagram .str { stroke: var(--string); }
 .diagram .fret { stroke: var(--metal); stroke-width: 3; }
 .diagram .nut { stroke: var(--bone); stroke-width: 9; stroke-linecap: round; }
+.diagram .barre { stroke: var(--p2); stroke-width: 20; stroke-linecap: round; opacity: .75; }
 .diagram .finger { fill: var(--p2); } .diagram .finger-n { fill: var(--face); font-weight: 800; font-size: 19px; }
 .taps { position: absolute; left: 5%; width: 90%; top: 13.333%; height: 77.333%; display: grid; grid-template: repeat(4, 1fr) / repeat(6, 1fr); }
 .taps button { background: none; border: 0; padding: 0; display: grid; place-items: center; }
@@ -164,9 +165,11 @@ a.lesson:hover .pua { transform: rotate(-10deg) scale(1.08); }
 .tab .bar-start { box-shadow: inset 3px 0 var(--line); }
 .tab td span { display: inline-grid; place-items: center; min-width: 26px; height: 26px; background: var(--surface); border-radius: 13px; }
 .tab .on span { background: var(--p2); color: var(--face); animation: press .2s; }
-.chords { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 40px 24px; margin-top: 28px; }
-.chords > div { display: grid; gap: 10px; justify-items: start; align-content: start; }
-.chords h2 { font-size: 1.6rem; }
+.library { margin-top: 48px; }
+.library h3 { font: 700 1.6rem/1.1 var(--display); margin: 16px 0 0; }
+.chips { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; width: 100%; }
+.chips a { display: grid; place-items: center; min-height: 48px; padding: 6px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-weight: 700; text-decoration: none; }
+.chips a:hover { border-color: var(--accent); }
 
 /* Afinador */
 .tuner { width: min(100%, 480px); padding: 22px 20px 14px; border-radius: 8px; background: var(--surface); text-align: center; }

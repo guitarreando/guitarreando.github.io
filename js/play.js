@@ -47,14 +47,6 @@ function songsPage() {
     total ? button('Desafiar a un amigo', () => shareText(`Tengo ${total} puntos tocando canciones en Guitarreando. ¿Me ganás?`, SITE + '#/canciones', status)) : '', status));
 }
 
-const plainBars = bars => {
-  const starts = [];
-  let at = 0;
-  bars.forEach(b => { starts.push(at); at += b.length; });
-  const notes = bars.flat();
-  return { notes: notes.map(([s, f]) => [s, f]), beats: notes.map(n => n[2]), starts };
-};
-
 function songPage(song, at = 0) {
   quiet();
   const last = song.parts.length;

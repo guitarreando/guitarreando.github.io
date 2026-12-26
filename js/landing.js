@@ -148,12 +148,12 @@ pick(chordLessons[0], false);
 
 /* El camino */
 const neckLine = document.querySelector('.neck-line');
-const NL = 1200 / (1 - 2 ** (-12.6 / 12));
+const NL = 1200 / (1 - 2 ** (-(LESSONS.length + .6) / 12));
 neckLine.innerHTML = STRINGS.map((_, i) => `<path d="M0 ${28 + i * 14.8}H1200"/>`).join('')
-  + Array.from({ length: 12 }, (_, i) => {
+  + Array.from({ length: LESSONS.length }, (_, i) => {
     const x = fretX(i + 1, 0, NL), mid = (x + fretX(i, 0, NL)) / 2, n = i + 1;
     const dot = y => `<path class="dot" d="M${mid - 9} ${y}a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>`;
-    return `<path class="fret" d="M${x} 15V115"/>` + ([3, 5, 7, 9].includes(n) ? dot(65) : n === 12 ? dot(43) + dot(87) : '');
+    return `<path class="fret" d="M${x} 15V115"/>` + ([3, 5, 7, 9, 15, 17, 19, 21].includes(n) ? dot(65) : n === 12 ? dot(43) + dot(87) : '');
   }).join('');
 $('levels').append(...LEVELS.map(v => el('div', {}, el('h3', {}, v.title), el('ol', { start: LESSONS.indexOf(v.lessons[0]) + 1 },
   ...v.lessons.map(l => el('li', {}, el('span', {}, String(LESSONS.indexOf(l) + 1)), l.title))))));

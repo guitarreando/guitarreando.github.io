@@ -6,7 +6,8 @@ Busqué algo así y no lo encontré. Entonces decidí hacerlo yo y compartirlo c
 
 ## Qué tiene
 
-- 12 lecciones cortas: las partes de la guitarra, las cuerdas, la escala, tablatura, cinco acordes y Romance anónimo.
+- 23 lecciones cortas: las partes de la guitarra, las cuerdas, la escala, tablatura, quince acordes y el Himno a la alegría.
+- 288 acordes ordenados por dificultad, con diagrama, sonido y práctica.
 - Sonido en cada paso, generado en el navegador.
 - Un afinador que escucha tu guitarra por el micrófono. El sonido se analiza en tu dispositivo: no se graba ni se envía.
 - Tu progreso queda guardado en el navegador, sin crear una cuenta.
@@ -30,6 +31,7 @@ HTML, CSS y JavaScript, sin dependencias.
 | `index.html`, `landing.css`, `js/landing.js` | La portada |
 | `app.html`, `styles.css`, `js/app.js` | Las lecciones, los acordes y el afinador |
 | `js/data.js` | El contenido: acá se editan las lecciones |
+| `js/chords.js` | La biblioteca de acordes |
 | `js/audio.js` | El sonido de las cuerdas |
 | `js/tuner.js` | La detección de notas del afinador |
 | `js/ui.js` | Piezas que comparten la portada y la app |

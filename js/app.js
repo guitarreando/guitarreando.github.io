@@ -211,7 +211,7 @@ const STEPS = {
     const want = new Set(CHORDS[step.chord].frets.map((f, i) => f > 0 ? `${6 - i}-${f}` : '').filter(Boolean));
     const got = new Set();
     const total = want.size;
-    const count = el('p', { role: 'status' }, `Marcá dónde van los ${total} dedos.`);
+    const count = el('p', { role: 'status' }, `Marcá los ${total} lugares donde se pisa.`);
     let board;
     const help = el('button', { type: 'button', className: 'link', onclick: () => help.replaceWith(diagram(step.chord)) }, 'No me acuerdo, mostrame el diagrama');
     box.append(count, board = diagram(null, (n, f, b) => {
@@ -225,10 +225,10 @@ const STEPS = {
       }
       got.add(id);
       b.classList.add('hit');
-      count.textContent = `${got.size} de ${total} dedos.`;
+      count.textContent = `${got.size} de ${total} lugares.`;
       api.say('', true);
       if (got.size === total) { later(() => strum(step.chord, board), 500); api.say(`Eso es ${step.chord}.`, true); api.ready(); }
-    }), help);
+    }, firstFret(CHORDS[step.chord].frets)), help);
   },
 
   pair(step, box, api) {
@@ -255,7 +255,7 @@ const STEPS = {
   tab(step, box, api) {
     // Cada columna es una nota [cuerda, traste] o una lista de notas simultáneas.
     const columns = step.notes.map(c => Array.isArray(c[0]) ? c : [c]);
-    const tab = tabTable(columns, step.starts || (step.bar ? columns.map((_, i) => i).filter(i => i % step.bar === 0) : []), step.beats);
+    const tab = tabTable(columns, step.starts || [], step.beats);
     let playing = false;
     const mark = i => tab.querySelectorAll('td').forEach(td => td.classList.toggle('on', +td.dataset.i === i));
     const stop = () => { quiet(); playing = false; play.textContent = 'Escuchar a ritmo real'; slow.hidden = slowest.hidden = false; mark(-1); };
@@ -264,7 +264,7 @@ const STEPS = {
       mark(i);
       const cell = tab.querySelector('td.on');
       tab.scrollLeft = cell.offsetLeft - tab.clientWidth / 2;
-      columns[i].forEach(([s, f]) => Sound.note(midiAt(s, f), 0, step.soft && s > 1 ? 0.3 : 0.6, 0, step.soft ? 0 : ms * step.beats[i] / 1000));
+      columns[i].forEach(([s, f]) => Sound.note(midiAt(s, f), 0, 0.6, 0, ms * step.beats[i] / 1000));
       later(() => next(i + 1, ms), ms * step.beats[i]);
     };
     const start = ms => { playing = true; play.textContent = 'Parar'; slow.hidden = slowest.hidden = true; next(0, ms); };
@@ -369,7 +369,7 @@ function neck() {
 function home() {
   const next = LESSONS.findIndex(l => !done.has(l.id));
   const intro = el('div', { className: 'hello' });
-  if (next === -1) intro.append(el('h1', {}, 'Llegaste al traste 12'), el('p', {}, 'Ya tocás cinco acordes y una canción. Ahora sumá púas tocando más canciones.'), el('a', { className: 'btn', href: '#/canciones' }, 'Ver canciones'));
+  if (next === -1) intro.append(el('h1', {}, `Llegaste al traste ${LESSONS.length}`), el('p', {}, `Ya tocás ${LESSONS.filter(l => l.chord).length} acordes y una canción. Ahora sumá púas tocando más canciones.`), el('a', { className: 'btn', href: '#/canciones' }, 'Ver canciones'));
   else intro.append(
     el('h1', {}, done.size ? 'Seguí donde dejaste' : 'Aprendé guitarra desde cero'),
     el('p', {}, done.size ? `Vas por el traste ${next + 1} de ${LESSONS.length}.` : 'Cada lección es un traste. Traé tu guitarra y pasá el dedo por estas cuerdas: suenan.'),
@@ -439,13 +439,58 @@ function lesson(index, at = 0) {
   title.focus({ preventScroll: true });
 }
 
+const chordHref = key => '#/acorde/' + encodeURIComponent(key);
+const chips = list => el('div', { className: 'chips' }, ...list.map(c => el('a', { href: chordHref(c.key), 'aria-label': `${c.key}, ${CHORDS[c.key].name}` }, c.key)));
+
+let rootShown = ''; // la nota elegida en la biblioteca; vacío son todas
+function library() {
+  const lists = el('div', { className: 'stack' });
+  const paint = () => {
+    filter.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.value === rootShown)));
+    lists.replaceChildren(...DIFFICULTY.map(([name, about], level) => {
+      const found = LIBRARY.filter(c => c.level === level && (!rootShown || c.root === rootShown));
+      return found.length ? el('section', { className: 'stack' }, el('h3', {}, `${name} (${found.length})`), el('p', { className: 'soft' }, about), chips(found)) : '';
+    }));
+  };
+  const option = (value, label, name) => el('button', { type: 'button', value, 'aria-label': name, onclick: () => { rootShown = value; paint(); } }, label);
+  const filter = el('div', { className: 'parts', role: 'group', 'aria-label': 'Nota del acorde' }, option('', 'Todos', 'Todos'), ...ROOTS.map(([root, name]) => option(root, root, name)));
+  paint();
+  return el('section', { className: 'stack library' }, el('h2', {}, `Todos los acordes (${LIBRARY.length})`),
+    el('p', {}, 'Elegí una nota para ver solo los suyos. Tocá un acorde para escucharlo y practicarlo.'), filter, lists);
+}
+
+function chordPage({ key, root, type, level }) {
+  const c = CHORDS[key];
+  const start = c.frets.findIndex(f => f >= 0), low = firstFret(c.frets);
+  const mutes = c.frets.map((f, i) => i > start && f < 0 ? `la ${6 - i}ª` : '').filter(Boolean);
+  const about = [`Rasgueá desde la ${6 - start}ª cuerda.`,
+    low > 1 ? `El diagrama empieza en el traste ${low}.` : '',
+    barreWidth(c) ? 'El índice hace cejilla: pisa varias cuerdas a la vez.' : '',
+    mutes.length ? `No tienen que sonar: ${mutes.join(' ni ')}. Apagalas rozándolas con un dedo.` : ''].filter(Boolean).join(' ');
+  const title = el('h1', { tabIndex: -1 }, `${key}, ${c.name}`);
+  const box = el('div', { className: 'stack' });
+  const msg = el('p', { className: 'msg', role: 'status' });
+  const api = { ready() {}, say(t, ok) { msg.replaceChildren(...(t ? [pua(ok ? 'happy' : 'oops', 'l2'), el('span', {}, t)] : [])); msg.className = 'msg ' + (ok ? 'good' : 'bad'); } };
+  const paint = practice => {
+    quiet();
+    api.say('', true);
+    box.replaceChildren();
+    if (practice) STEPS.build({ chord: key }, box, api); else STEPS.chord({ chord: key, html: `<p>${about}</p>` }, box, api);
+    box.append(msg, button(practice ? 'Volver al diagrama' : 'Armarlo de memoria', () => paint(!practice), false));
+  };
+  paint(false);
+  show(el('div', { className: 'stack' }, el('p', { className: 'soft' }, el('a', { href: '#/acordes' }, 'Acordes'), `, ${DIFFICULTY[level][0].toLowerCase()}`), title, box,
+    el('h2', {}, `Otros acordes de ${ROOTS.find(r => r[0] === root)[1]}`), chips(LIBRARY.filter(o => o.root === root && o.type !== type))));
+  title.focus({ preventScroll: true });
+}
+
 function chords() {
   const mine = LESSONS.filter(l => l.chord && done.has(l.id));
   const left = LESSONS.filter(l => l.chord).length - mine.length;
   show(el('div', { className: 'stack' }, el('h1', {}, 'Mis acordes'),
     el('p', { className: 'soft' }, mine.length ? (left ? `Te faltan ${left} por aprender.` : 'Los tenés todos.') : 'Todavía no hay ninguno. Acá aparecen a medida que los aprendés; el primero es Em, en el nivel 3.'),
     mine.length ? '' : el('a', { className: 'btn', href: '#/' }, 'Ir a las lecciones')),
-  el('div', { className: 'chords' }, ...mine.map(l => el('div', {}, el('h2', {}, l.title), ...(board => [board, button('Escuchar', () => strum(l.chord, board))])(diagram(l.chord))))));
+  mine.length ? chips(mine.map(l => ({ key: l.chord }))) : '', library());
 }
 
 /* Progreso en un link: 1-<lecciones>, o 2-<lecciones>-<puntos>. Las lecciones son un número hexadecimal,
@@ -562,10 +607,12 @@ function route() {
   quiet();
   const [, page, id] = location.hash.split('/');
   document.querySelectorAll('[data-nav]').forEach(a => {
-    if (a.dataset.nav === (['acordes', 'afinador', 'canciones'].includes(page) ? page : page === 'cancion' ? 'canciones' : 'home')) a.setAttribute('aria-current', 'page');
+    if (a.dataset.nav === (['acordes', 'afinador', 'canciones'].includes(page) ? page : { cancion: 'canciones', acorde: 'acordes' }[page] || 'home')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   if (page === 'acordes') return chords();
+  const chord = page === 'acorde' && LIBRARY.find(c => encodeURIComponent(c.key) === id);
+  if (chord) return chordPage(chord);
   if (page === 'afinador') return tunerPage();
   if (page === 'sonido') return soundPage();
   if (page === 'canciones') return songsPage();

@@ -43,26 +43,38 @@ function strum(key, box, gap = 0.035) {
   CHORDS[key].frets.forEach((f, s) => { if (f >= 0) later(() => vibrate(lines[s]), gap * 1000 * i++); });
 }
 
-/* Diagramas */
-function diagram(key, onTap) {
+/* Diagramas. Muestran cuatro trastes. Si el acorde no entra en los primeros, arrancan más arriba y lo dice el número del costado. */
+const firstFret = frets => Math.max(...frets) > 4 ? Math.min(...frets.filter(f => f > 0)) : 1;
+function diagram(key, onTap, base = 1) {
   const c = typeof key === 'string' ? CHORDS[key] : key; // un acorde, o una nota suelta { name, frets, fingers }
+  if (c) base = firstFret(c.frets);
   const x = i => 30 + i * 36;
   let s = '<rect class="wood" x="18" y="40" width="204" height="234" rx="6"/>';
   for (let f = 1; f <= 4; f++) s += `<line class="fret" x1="18" x2="222" y1="${40 + f * 58}" y2="${40 + f * 58}"/>`;
-  s += '<line class="nut" x1="20" x2="220" y1="40" y2="40"/>';
+  s += base === 1 ? '<line class="nut" x1="20" x2="220" y1="40" y2="40"/>' : `<line class="fret" x1="18" x2="222" y1="40" y2="40"/><text class="small" x="8" y="74">${base}</text>`;
+  let bars = '';
+  if (c) for (const n of [1, 2, 3, 4]) {
+    const at = c.fingers.map((g, i) => g === n ? i : -1).filter(i => i >= 0);
+    if (at.length > 1) bars += `<line class="barre" x1="${x(at[0])}" x2="${x(at[at.length - 1])}" y1="${11 + (c.frets[at[0]] - base + 1) * 58}" y2="${11 + (c.frets[at[0]] - base + 1) * 58}"/>`;
+  }
+  let dots = '';
   for (let i = 0; i < 6; i++) {
     s += `<line class="str" stroke-width="${4.2 - i * 0.5}" x1="${x(i)}" x2="${x(i)}" y1="40" y2="272"/>`;
     s += `<text class="small" x="${x(i)}" y="294">${6 - i}ª</text>`;
     if (!c || c.frets[i] === null) continue;
     if (c.frets[i] < 0) s += `<text x="${x(i)}" y="26">×</text>`;
     else if (!c.frets[i]) s += `<circle class="open" cx="${x(i)}" cy="20" r="6"/>`;
-    else s += `<circle class="finger" cx="${x(i)}" cy="${11 + c.frets[i] * 58}" r="17"/><text class="finger-n" x="${x(i)}" y="${18 + c.frets[i] * 58}">${c.fingers[i]}</text>`;
+    else {
+      const y = 11 + (c.frets[i] - base + 1) * 58;
+      dots += `<circle class="finger" cx="${x(i)}" cy="${y}" r="17"/><text class="finger-n" x="${x(i)}" y="${y + 7}">${c.fingers[i]}</text>`;
+    }
   }
+  s += bars + dots;
   const label = c ? `${typeof key === 'string' ? key : c.name}: ` + c.frets.map((f, i) => f === null ? '' : `${6 - i}ª ${f < 0 ? 'no se toca' : f ? `traste ${f} dedo ${c.fingers[i]}` : 'al aire'}`).filter(Boolean).join(', ') : 'Mástil vacío';
   const box = el('div', { className: 'diagram', html: `<svg viewBox="0 0 240 300" role="img" aria-label="${label}">${s}</svg>` });
   if (onTap) {
     const taps = el('div', { className: 'taps' });
-    for (let f = 1; f <= 4; f++) for (let n = 6; n >= 1; n--) {
+    for (let f = base; f < base + 4; f++) for (let n = 6; n >= 1; n--) {
       const b = el('button', { type: 'button', 'aria-label': `Cuerda ${n}, traste ${f}`, onclick: () => { vibrate(box.querySelectorAll('.str')[6 - n]); onTap(n, f, b); } });
       taps.append(b);
     }

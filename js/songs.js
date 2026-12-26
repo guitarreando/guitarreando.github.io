@@ -1,9 +1,13 @@
 // Canciones de dominio público. Cada nota es [cuerda, traste, tiempos].
 const melody = (...bars) => bars;
-const ODE_A = [[[1, 0, 1], [1, 0, 1], [1, 1, 1], [1, 3, 1]], [[1, 3, 1], [1, 1, 1], [1, 0, 1], [2, 3, 1]], [[2, 1, 1], [2, 1, 1], [2, 3, 1], [1, 0, 1]]];
-const ODE_END = [[2, 3, 1.5], [2, 1, .5], [2, 1, 2]];
 const NIGHT_A = [[[3, 0, 1.5], [3, 2, .5], [3, 0, 1]], [[4, 2, 3]]];
 const NIGHT_B = [[[3, 2, 2], [3, 2, 1]], [[2, 1, 1.5], [2, 0, .5], [3, 2, 1]], ...NIGHT_A];
+
+// Romance anónimo, primera parte: los trastes de cada compás, todos en la 1ª cuerda.
+const ROMANCE = [
+  [7, 7, 7], [7, 5, 3], [3, 2, 0], [0, 3, 7], [12, 12, 12], [12, 10, 8], [8, 7, 5], [5, 7, 8],
+  [7, 8, 7], [11, 8, 7], [7, 5, 3], [3, 2, 0], [2, 2, 2], [2, 3, 2], [0, 0, 0], [0],
+];
 
 // Las dos notitas de “cum-ple” no son parejas: la primera dura el doble.
 const LONG = 2 / 3, SHORT = 1 / 3;
@@ -15,12 +19,7 @@ const SONGS = [
   {
     id: 'alegria', title: 'Himno a la alegría', by: 'Ludwig van Beethoven', level: 'La más fácil', ms: 650, real: 500,
     about: 'Casi todas las notas van seguidas, así que la mano se mueve poco.',
-    bars: melody(
-      ...ODE_A, [[1, 0, 1.5], [2, 3, .5], [2, 3, 2]],
-      ...ODE_A, ODE_END,
-      [[2, 3, 1], [2, 3, 1], [1, 0, 1], [2, 1, 1]], [[2, 3, 1], [1, 0, .5], [1, 1, .5], [1, 0, 1], [2, 1, 1]],
-      [[2, 3, 1], [1, 0, .5], [1, 1, .5], [1, 0, 1], [2, 3, 1]], [[2, 1, 1], [2, 3, 1], [3, 0, 2]],
-      ...ODE_A, ODE_END),
+    bars: ODE,
     parts: [
       ['El tema', 1, 8, '<p>Son dos frases casi iguales: solo cambia el final. El dedo coincide con el traste: índice en el 1, anular en el 3.</p>'],
       ['El medio', 9, 12, '<p>Acá hay dos notas rápidas seguidas, 0 y 1 en la 1ª cuerda. La última nota es la 3ª cuerda al aire.</p>'],
@@ -58,7 +57,7 @@ const SONGS = [
   {
     id: 'romance', title: 'Romance anónimo', by: 'Anónimo', level: 'Llega hasta el traste 12', ms: 750, real: 640,
     about: 'Solo la melodía, toda en la 1ª cuerda.',
-    bars: ROMANCE.map(([m]) => m.map(f => [1, f, 3 / m.length])),
+    bars: ROMANCE.map(m => m.map(f => [1, f, 3 / m.length])),
     parts: [
       ['La primera mitad', 1, 8, '<p>Podés tocarla con un solo dedo, deslizándolo. Mirá el traste al que vas, no el dedo.</p>'],
       ['La segunda mitad', 9, 16, '<p>Arranca en el traste 7 y va bajando hasta la cuerda al aire. El 11 es el único salto largo.</p>'],

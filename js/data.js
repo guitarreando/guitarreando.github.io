@@ -15,6 +15,16 @@ const CHORDS = {
   E: { name: 'Mi mayor', frets: [0, 2, 2, 1, 0, 0], fingers: [0, 2, 3, 1, 0, 0] },
   D: { name: 'Re mayor', frets: [-1, -1, 0, 2, 3, 2], fingers: [0, 0, 0, 1, 3, 2] },
   A: { name: 'La mayor', frets: [-1, 0, 2, 2, 2, 0], fingers: [0, 0, 1, 2, 3, 0] },
+  E7: { name: 'Mi séptima', frets: [0, 2, 0, 1, 0, 0], fingers: [0, 2, 0, 1, 0, 0] },
+  A7: { name: 'La séptima', frets: [-1, 0, 2, 0, 2, 0], fingers: [0, 0, 2, 0, 3, 0] },
+  Dm: { name: 'Re menor', frets: [-1, -1, 0, 2, 3, 1], fingers: [0, 0, 0, 2, 3, 1] },
+  C: { name: 'Do mayor', frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0] },
+  G: { name: 'Sol mayor', frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, 0, 0, 0, 3] },
+  D7: { name: 'Re séptima', frets: [-1, -1, 0, 2, 1, 2], fingers: [0, 0, 0, 2, 1, 3] },
+  B7: { name: 'Si séptima', frets: [-1, 2, 1, 2, 0, 2], fingers: [0, 2, 1, 3, 0, 4] },
+  F: { name: 'Fa mayor', frets: [-1, -1, 3, 2, 1, 1], fingers: [0, 0, 3, 2, 1, 1] },
+  'F#m': { name: 'Fa sostenido menor', frets: [2, 4, 4, 2, 2, 2], fingers: [1, 3, 4, 1, 1, 1] },
+  Bm: { name: 'Si menor', frets: [-1, 2, 4, 4, 3, 2], fingers: [0, 1, 3, 4, 2, 1] },
 };
 
 // Escala de Do en los primeros trastes. open: qué cuerdas al aire llevan esa nota.
@@ -44,7 +54,7 @@ const choice = (title, options, why, sound) => ({ type: 'choice', title, options
 function chordLesson(key, { summary, html, tips, extra }) {
   const c = CHORDS[key];
   return {
-    id: 'acorde-' + key, title: `${key}, ${c.name}`, summary, chord: key,
+    id: 'acorde-' + key.replace('#', 's'), title: `${key}, ${c.name}`, summary, chord: key,
     steps: [
       { type: 'chord', title: `Así se arma ${key}`, chord: key, html },
       { type: 'chord', title: 'Revisá cuerda por cuerda', chord: key, slow: true, html: `<p>Armá el acorde en tu guitarra y tocá las cuerdas de a una. Compará con el sonido de acá.</p><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>` },
@@ -54,34 +64,26 @@ function chordLesson(key, { summary, html, tips, extra }) {
   };
 }
 
-// Romance anónimo, primera parte. Por compás: melodía en la 1ª cuerda, bajo, y trastes de la 2ª y la 3ª.
-const EM = { bass: [6, 0], second: 0, third: 0 };
-const AM5 = { bass: [5, 0], second: 5, third: 5 };
-const B7 = { bass: [6, 7], second: 7, third: 8 };
-const B7LOW = { bass: [5, 2], second: 0, third: 2 };
-const ROMANCE = [
-  [[7, 7, 7], EM], [[7, 5, 3], EM], [[3, 2, 0], EM], [[0, 3, 7], EM],
-  [[12, 12, 12], EM], [[12, 10, 8], EM], [[8, 7, 5], AM5], [[5, 7, 8], AM5],
-  [[7, 8, 7], B7], [[11, 8, 7], B7], [[7, 5, 3], EM], [[3, 2, 0], EM],
-  [[2, 2, 2], B7LOW], [[2, 3, 2], B7LOW], [[0, 0, 0], EM], [[0], EM],
-];
-const romanceMelody = {
-  notes: ROMANCE.flatMap(([melody]) => melody.map(f => [1, f])),
-  beats: ROMANCE.flatMap(([melody]) => melody.map(() => 3 / melody.length)),
-  bar: 3, ms: 750, real: 640,
+// Compases con notas [cuerda, traste, tiempos], como los pide la tablatura.
+const plainBars = bars => {
+  const starts = [];
+  let at = 0;
+  bars.forEach(b => { starts.push(at); at += b.length; });
+  const notes = bars.flat();
+  return { notes: notes.map(([s, f]) => [s, f]), beats: notes.map(n => n[2]), starts };
 };
-// Cada tiempo se reparte en tres: melodía (con el bajo en el primero), 2ª y 3ª cuerda.
-function romanceArpeggio(from, to) {
-  const notes = [], beats = [];
-  ROMANCE.slice(from - 1, to).forEach(([melody, c]) => {
-    if (melody.length === 1) { notes.push([[1, melody[0]], [2, c.second], [3, c.third], c.bass]); beats.push(3); return; }
-    melody.forEach((f, i) => {
-      notes.push(i ? [1, f] : [[1, f], c.bass], [2, c.second], [3, c.third]);
-      beats.push(1 / 3, 1 / 3, 1 / 3);
-    });
-  });
-  return { notes, beats, bar: 9, ms: 900, real: 640, soft: true };
-}
+
+// Himno a la alegría: lo usan la lección y la sección Canciones.
+const ODE_A = [[[1, 0, 1], [1, 0, 1], [1, 1, 1], [1, 3, 1]], [[1, 3, 1], [1, 1, 1], [1, 0, 1], [2, 3, 1]], [[2, 1, 1], [2, 1, 1], [2, 3, 1], [1, 0, 1]]];
+const ODE_END = [[2, 3, 1.5], [2, 1, .5], [2, 1, 2]];
+const ODE = [
+  ...ODE_A, [[1, 0, 1.5], [2, 3, .5], [2, 3, 2]],
+  ...ODE_A, ODE_END,
+  [[2, 3, 1], [2, 3, 1], [1, 0, 1], [2, 1, 1]], [[2, 3, 1], [1, 0, .5], [1, 1, .5], [1, 0, 1], [2, 1, 1]],
+  [[2, 3, 1], [1, 0, .5], [1, 1, .5], [1, 0, 1], [2, 3, 1]], [[2, 1, 1], [2, 3, 1], [3, 0, 2]],
+  ...ODE_A, ODE_END,
+];
+const odeTab = (from, to) => ({ ...plainBars(ODE.slice(from - 1, to)), ms: 650, real: 500 });
 
 const LEVELS = [
   { title: 'Conocé tu guitarra', lessons: [
@@ -155,11 +157,70 @@ const LEVELS = [
         choice('¿Cuál de estos acordes es menor?', ['Am', 'A', 'D'], 'La m minúscula indica menor.') ] }),
   ] },
   { title: 'Tu primera canción completa', lessons: [
-    { id: 'romance', title: 'Romance anónimo', summary: 'Un clásico de la guitarra, de la melodía al arpegio', steps: [
-      { type: 'tab', title: 'Primero, solo la melodía', ...romanceMelody, html: '<p>Esta es la primera parte, y su melodía va entera en la 1ª cuerda. Podés tocarla con un solo dedo, deslizándolo de un traste a otro.</p><p>Son tres tiempos por compás. Las líneas verticales separan los compases.</p>' },
-      { type: 'tab', title: 'Sumá el arpegio', ...romanceArpeggio(1, 6), html: '<p>Tocar en arpegio es hacer sonar las cuerdas de a una. En cada tiempo van tres notas parejas con la mano derecha:</p><ul><li>Anular en la 1ª, medio en la 2ª, índice en la 3ª.</li><li>El pulgar toca la 6ª al aire en el primer tiempo de cada compás.</li></ul><p>En estos seis compases la mano izquierda solo pisa la 1ª cuerda. Practicalos hasta que salgan parejos.</p>' },
-      { type: 'tab', title: 'La primera parte completa', ...romanceArpeggio(1, 16), html: '<p>Del compás 7 al 10 hace falta <strong>cejilla</strong>: el índice acostado pisa varias cuerdas a la vez, en el traste 5 y después en el 7. Todavía no la vimos y lleva tiempo.</p><p>Mientras tanto, en esos compases tocá solo la melodía.</p>' },
-      choice('En este arpegio, ¿en qué orden tocás las cuerdas?', ['1ª, 2ª, 3ª', '3ª, 2ª, 1ª', '6ª, 5ª, 4ª'], 'Melodía en la 1ª, después 2ª y 3ª. El bajo suena junto con la primera nota del compás.'),
+    // El id es de la canción que estaba antes acá. No cambiarlo: borraría el progreso guardado.
+    { id: 'romance', title: 'Himno a la alegría', summary: 'La melodía que ya empezaste, ahora entera', steps: [
+      { type: 'tab', title: 'Primero, el tema', ...odeTab(1, 8), html: '<p>El comienzo ya lo tocaste en la lección de tablatura. Son dos frases casi iguales: solo cambia el final.</p><p>El dedo coincide con el traste: índice en el 1, anular en el 3. Las líneas verticales separan los compases, de cuatro tiempos cada uno.</p>' },
+      { type: 'tab', title: 'Ahora, el medio', ...odeTab(9, 12), html: '<p>Acá hay dos notas rápidas seguidas, 0 y 1 en la 1ª cuerda. Practicalas solas antes de tocar la parte entera.</p>' },
+      { type: 'tab', title: 'La canción completa', ...odeTab(1, 16), html: '<p>El final repite la segunda frase del tema, así que ya sabés todo. Tocala lento y sin parar, aunque se te escape alguna nota.</p><p>Cuando te salga, buscala en <strong>Canciones</strong>: ahí la app te escucha y te da púas.</p>' },
+      choice('La última nota del medio es un 0 en la 3ª línea. ¿Qué tocás?', ['La 3ª cuerda al aire', 'La 1ª cuerda, traste 3', 'La 4ª cuerda al aire'], 'Es Sol, la única nota de la canción fuera de las dos primeras cuerdas.'),
+    ] },
+  ] },
+  { title: 'Más acordes', lessons: [
+    chordLesson('E7', { summary: 'Un E con un dedo menos',
+      html: '<p>Armá E y levantá el anular: la 4ª cuerda queda al aire. Rasgueá las seis.</p><p>El <strong>7</strong> se lee “séptima”. Estos acordes suenan a que falta algo: piden pasar a otro.</p>',
+      tips: ['Que el medio no roce la 4ª cuerda: tiene que sonar al aire.', 'La 4ª cuerda es la que le da el color de séptima. Escuchala sola.'],
+      extra: [{ type: 'pair', title: 'Cambiá entre E7 y Am', chords: ['E7', 'Am'], html: '<p>Escuchá cómo E7 deja tensión y Am la resuelve. El medio y el índice se mudan juntos, una cuerda hacia las finas.</p>' }] }),
+    chordLesson('A7', { summary: 'Dos dedos y una cuerda al aire en el medio',
+      html: '<p>Es A sin el dedo del centro: la 3ª cuerda queda al aire. Usá el medio en la 4ª y el anular en la 2ª. Rasgueá desde la 5ª.</p>',
+      tips: ['Curvá los dos dedos: la 3ª cuerda suena entre ellos.', 'Evitá la 6ª cuerda al rasguear.'],
+      extra: [{ type: 'pair', title: 'Cambiá entre A7 y D', chords: ['A7', 'D'], html: '<p>A7 pide ir a D. Acordate de rasguear D solo desde la 4ª cuerda.</p>' }] }),
+    chordLesson('Dm', { summary: 'La versión melancólica de D',
+      html: '<p>Como D, pero la 1ª cuerda se pisa en el traste 1, con el índice. El medio va en la 3ª y el anular en la 2ª. Rasgueá desde la 4ª.</p>',
+      tips: ['Que el anular no apague la 1ª cuerda.', 'Rasgueá corto: solo cuatro cuerdas.'],
+      extra: [
+        { type: 'pair', title: 'Cambiá entre Dm y A7', chords: ['Dm', 'A7'], html: '<p>Cambian todos los dedos. Practicá primero sin rasguear: armá uno, soltá, armá el otro.</p>' },
+        choice('Escuchá. ¿Cuál sonó?', ['Dm, menor', 'D, mayor'], 'Era Re menor, el más melancólico.', { chord: 'Dm' }) ] }),
+    chordLesson('C', { summary: 'Una escalera de tres dedos',
+      html: '<p>Los dedos bajan en escalera: anular en la 5ª, medio en la 4ª, índice en la 2ª. Rasgueá desde la 5ª.</p>',
+      tips: ['La 3ª y la 1ª suenan al aire: apoyá solo las puntas de los dedos.', 'Si el anular no llega, adelantá un poco la muñeca.'],
+      extra: [{ type: 'pair', title: 'Cambiá entre C y Am', chords: ['C', 'Am'], html: '<p>El índice y el medio se quedan quietos. Solo se mueve el anular, de la 5ª cuerda a la 3ª.</p>' }] }),
+    chordLesson('G', { summary: 'De punta a punta, las seis cuerdas',
+      html: '<p>El índice va en la 5ª, el medio en la 6ª y el anular en la 1ª. Las tres del medio suenan al aire. Rasgueá las seis.</p>',
+      tips: ['Apoyá primero el medio y el índice, y después estirá el anular.', 'Si la 4ª suena apagada, curvá más el índice.'],
+      extra: [
+        { type: 'pair', title: 'Cambiá entre C y G', chords: ['C', 'G'], html: '<p>Este cambio aparece en muchísimas canciones. Así, un compás de cada uno, acompañás el comienzo del Himno a la alegría mientras alguien toca la melodía.</p>' },
+        choice('¿Qué acorde usa las seis cuerdas?', ['G', 'C', 'Dm'], 'G no tiene ninguna ×. C se rasguea desde la 5ª y Dm desde la 4ª.') ] }),
+  ] },
+  { title: 'Un poco más de desafío', lessons: [
+    chordLesson('D7', { summary: 'El triángulo de D, dado vuelta',
+      html: '<p>El índice va en la 2ª cuerda, traste 1. El medio y el anular, en el traste 2, a cada lado. Rasgueá desde la 4ª.</p>',
+      tips: ['Curvá el índice para que no toque la 1ª ni la 3ª.', 'Rasgueá corto: solo cuatro cuerdas.'],
+      extra: [{ type: 'pair', title: 'Cambiá entre D7 y G', chords: ['D7', 'G'], html: '<p>D7 pide ir a G. El anular se queda en la 1ª cuerda: deslizalo del traste 2 al 3 sin levantarlo.</p>' }] }),
+    chordLesson('B7', { summary: 'El primero con los cuatro dedos',
+      html: '<p>Entra el meñique, en la 1ª cuerda. El medio, el anular y el meñique van en el traste 2, y el índice en el 1. La 2ª suena al aire. Rasgueá desde la 5ª.</p>',
+      tips: ['Armá primero el medio y el índice, y después sumá los otros dos.', 'El meñique tiene menos fuerza: acercalo bien a la barrita.'],
+      extra: [{ type: 'pair', title: 'Cambiá entre B7 y E', chords: ['B7', 'E'], html: '<p>El medio está en el mismo lugar en los dos acordes. Dejalo apoyado y mové el resto alrededor.</p>' }] }),
+    chordLesson('F', { summary: 'Tu primera cejilla, en chiquito',
+      html: '<p>El índice se acuesta y pisa dos cuerdas a la vez, la 1ª y la 2ª. Eso es una <strong>cejilla</strong>. El medio va en la 3ª y el anular en la 4ª. Rasgueá desde la 4ª.</p><p>Cuesta al principio: es normal que tarde unas semanas. Mientras tanto, podés dejar la 1ª al aire. Es otro acorde, Fmaj7, pero suele servir de reemplazo.</p>',
+      tips: ['Girá un poco el índice hacia el costado: ahí es más firme.', 'Tocá solas la 1ª y la 2ª hasta que suenen las dos.'],
+      extra: [
+        { type: 'pair', title: 'Cambiá entre F y C', chords: ['F', 'C'], html: '<p>El índice ya está sobre la 2ª cuerda: para ir a C, levantá la parte que pisa la 1ª. El medio y el anular pasan una cuerda hacia las gruesas.</p>' },
+        choice('¿Qué es una cejilla?', ['Un dedo que pisa varias cuerdas', 'Tocar las cuerdas de a una', 'Una cuerda que no se toca'], 'El índice se acuesta y pisa varias cuerdas a la vez.') ] }),
+  ] },
+  { title: 'La cejilla completa', lessons: [
+    chordLesson('F#m', { summary: 'El índice pisa las seis cuerdas',
+      html: '<p>Es el dibujo de Em corrido dos trastes, con el índice haciendo de cejuela. El <strong>#</strong> se lee “sostenido”: la nota un traste más arriba.</p><p>Acostá el índice en el traste 2, y después sumá el anular y el meñique en el 4. Rasgueá las seis.</p>',
+      tips: ['El índice va pegado a la barrita y un poco de costado.', 'Hacé fuerza con el peso del brazo hacia atrás, no apretando el pulgar.', 'Si te duele la mano, pará y seguí otro día.'],
+      extra: [{ type: 'pair', title: 'Cambiá entre F#m y E', chords: ['F#m', 'E'], html: '<p>Soltá la mano en E: ese descanso es parte de la práctica.</p>' }] }),
+    chordLesson('Bm', { summary: 'El dibujo de Am, con cejilla',
+      html: '<p>Es Am corrido dos trastes. El índice pisa de la 5ª a la 1ª en el traste 2. Rasgueá desde la 5ª.</p>',
+      tips: ['Armá primero medio, anular y meñique, como en Am, y al final apoyá el índice.', 'Escuchá la 1ª cuerda: es la que más se escapa de la cejilla.'],
+      extra: [{ type: 'pair', title: 'Cambiá entre Bm y A', chords: ['Bm', 'A'], html: '<p>Un acorde con cejilla y uno sin. Buscá que el cambio sea parejo, aunque sea lento.</p>' }] }),
+    { id: 'mover', title: 'Un dibujo, doce acordes', summary: 'Correr la cejilla por todo el mástil', steps: [
+      text('La cejilla se muda entera', '<p>El dibujo de F#m no cambia si lo corrés: cambia el nombre. Lo decide la nota que pisa el índice en la 6ª cuerda:</p><p><strong>Traste 1 Fa, 3 Sol, 5 La, 7 Si, 8 Do, 10 Re</strong></p><p>Con el dibujo de Bm manda la 5ª cuerda:</p><p><strong>Traste 2 Si, 3 Do, 5 Re, 7 Mi, 8 Fa, 10 Sol</strong></p>'),
+      { type: 'pair', title: 'Un traste más arriba', chords: ['F#m', 'Gm'], html: '<p>Es la misma mano, corrida un traste. Aflojá la presión para deslizar, sin despegar los dedos.</p>' },
+      choice('Con el dibujo de F#m, ¿en qué traste está Am?', ['En el 5', 'En el 3', 'En el 7'], 'En el traste 5 de la 6ª cuerda está La.'),
+      text('Tenés toda la biblioteca', '<p>En <strong>Acordes</strong> hay cientos más, ordenados por dificultad: cada uno con su diagrama, su sonido y una práctica para armarlo de memoria.</p><p>No hace falta saberlos todos. Buscá los que te pida cada canción.</p>'),
     ] },
   ] },
 ];
@@ -167,4 +228,5 @@ const LESSONS = LEVELS.flatMap(l => l.lessons);
 
 // Orden de las lecciones dentro del link de progreso. Las nuevas se agregan al final:
 // cambiar el orden rompe los links que la gente ya guardó.
-const PROGRESS_ORDER = ['partes', 'cuerdas', 'afinar', 'dedos', 'diagramas', 'tablatura', 'acorde-Em', 'acorde-Am', 'acorde-E', 'acorde-D', 'acorde-A', 'romance'];
+const PROGRESS_ORDER = ['partes', 'cuerdas', 'afinar', 'dedos', 'diagramas', 'tablatura', 'acorde-Em', 'acorde-Am', 'acorde-E', 'acorde-D', 'acorde-A', 'romance',
+  'acorde-E7', 'acorde-A7', 'acorde-Dm', 'acorde-C', 'acorde-G', 'acorde-D7', 'acorde-B7', 'acorde-F', 'acorde-Fsm', 'acorde-Bm', 'mover'];
