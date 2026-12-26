@@ -10,6 +10,18 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch { /* idem */ }
 }
 
+// Acordes tildados en la lista. La primera vez arranca con los de las lecciones ya hechas.
+const KNOWN_KEY = 'guitarreando-acordes';
+const lessonChords = ids => LESSONS.filter(l => l.chord && ids.includes(l.id)).map(l => l.chord);
+let known = new Set(lessonChords([...done]));
+try {
+  const saved = JSON.parse(localStorage.getItem(KNOWN_KEY));
+  if (Array.isArray(saved)) known = new Set(saved.filter(k => LIBRARY.some(c => c.key === k)));
+} catch { /* idem */ }
+function saveKnown() {
+  try { localStorage.setItem(KNOWN_KEY, JSON.stringify([...known])); } catch { /* idem */ }
+}
+
 // Cada vista registra sus timers para cortarlos al salir.
 let closeMic = null;
 function quiet() {
@@ -231,6 +243,11 @@ const STEPS = {
     }, firstFret(CHORDS[step.chord].frets)), help);
   },
 
+  listen(step, box, api) {
+    box.append(body('<p>Dejá el acorde armado y tocá las cuerdas de a una. El micrófono te dice cuáles salieron bien. Si ahora no podés, seguí y volvé después desde Acordes.</p>'), chordCheck(step.chord));
+    api.ready();
+  },
+
   pair(step, box, api) {
     const cards = step.chords.map(k => el('div', {}, `${k}, ${CHORDS[k].name}`, diagram(k)));
     let playing = false;
@@ -385,9 +402,9 @@ function home() {
     return el('li', {}, state === 'locked' ? el('div', { className: 'lesson locked' }, ...inside) : el('a', { className: 'lesson ' + state, href: '#/leccion/' + l.id }, ...inside));
   }))));
   const nodes = [intro, el('div', { className: 'fretboard' }, neck(), ...levels)];
-  const some = done.size || totalPoints();
+  const some = done.size || totalPoints() || known.size;
   if (some) nodes.push(el('button', { type: 'button', className: 'link', onclick: () => {
-    if (confirm('¿Borrar tus lecciones y puntos, y empezar de cero?')) { done.clear(); save(); best = {}; saveSongs(); route(); }
+    if (confirm('¿Borrar tus lecciones, puntos y acordes, y empezar de cero?')) { done.clear(); save(); known.clear(); saveKnown(); best = {}; saveSongs(); route(); }
   } }, 'Borrar mi progreso'));
   nodes.push(installBox());
   nodes.splice(some ? -2 : -1, 0, el('p', { className: 'carry' }, el('a', { href: '#/progreso' }, some ? 'Llevar o traer mi progreso' : 'Traer mi progreso de otro dispositivo')));
@@ -407,6 +424,7 @@ function lesson(index, at = 0) {
   if (at === total) {
     done.add(l.id);
     save();
+    if (l.chord) { known.add(l.chord); saveKnown(); }
     const following = LESSONS[index + 1];
     const title = el('h1', { tabIndex: -1 }, l.chord ? `Sumaste ${l.chord} a tus acordes` : 'Lección completa');
     const board = l.chord ? diagram(l.chord) : '';
@@ -440,83 +458,194 @@ function lesson(index, at = 0) {
 }
 
 const chordHref = key => '#/acorde/' + encodeURIComponent(key);
-const chips = list => el('div', { className: 'chips' }, ...list.map(c => el('a', { href: chordHref(c.key), 'aria-label': `${c.key}, ${CHORDS[c.key].name}` }, c.key)));
+const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
-let rootShown = ''; // la nota elegida en la biblioteca; vacío son todas
-function library() {
-  const lists = el('div', { className: 'stack' });
-  const paint = () => {
-    filter.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.value === rootShown)));
-    lists.replaceChildren(...DIFFICULTY.map(([name, about], level) => {
-      const found = LIBRARY.filter(c => c.level === level && (!rootShown || c.root === rootShown));
-      return found.length ? el('section', { className: 'stack' }, el('h3', {}, `${name} (${found.length})`), el('p', { className: 'soft' }, about), chips(found)) : '';
-    }));
+// Diagrama con micrófono: se tocan las cuerdas de a una y marca cuál salió bien. Al completarlo, tilda el acorde.
+// following() devuelve el botón para seguir con otro, si hay.
+function chordCheck(key, following = () => '') {
+  const c = CHORDS[key];
+  const order = c.frets.map((f, i) => f >= 0 ? i : -1).filter(i => i >= 0);
+  const wanted = i => STRINGS[i].midi + c.frets[i];
+  const nameOf = midi => SCALE_NAMES[midi % 12];
+  const board = diagram(key);
+  const place = el('p', { className: 'check-place' });
+  const msg = el('p', { className: 'msg', role: 'status' });
+  const say = (t, ok) => { msg.replaceChildren(...(t ? [pua(ok ? 'happy' : 'oops', 'l2'), el('span', {}, t)] : [])); msg.className = 'msg ' + (ok ? 'good' : 'bad'); };
+  const note = t => { msg.textContent = t; msg.className = 'msg'; };
+  let at = 0, idle, busy = false;
+
+  const mark = (i, state) => {
+    board.querySelectorAll('.is-now').forEach(n => n.classList.remove('is-now'));
+    const dot = board.querySelector(`[data-s="${i}"]`);
+    dot.classList.remove('is-ok', 'is-bad');
+    dot.classList.add(state);
+    if (state !== 'is-ok') board.querySelectorAll('.str')[i].classList.add('is-now');
   };
-  const option = (value, label, name) => el('button', { type: 'button', value, 'aria-label': name, onclick: () => { rootShown = value; paint(); } }, label);
-  const filter = el('div', { className: 'parts', role: 'group', 'aria-label': 'Nota del acorde' }, option('', 'Todos', 'Todos'), ...ROOTS.map(([root, name]) => option(root, root, name)));
-  paint();
-  return el('section', { className: 'stack library' }, el('h2', {}, `Todos los acordes (${LIBRARY.length})`),
-    el('p', {}, 'Elegí una nota para ver solo los suyos. Tocá un acorde para escucharlo y practicarlo.'), filter, lists);
+  const ask = () => { mark(order[at], 'is-now'); place.textContent = `Cuerda ${at + 1} de ${order.length}: tocá la ${6 - order[at]}ª.`; };
+  const wrong = heard => {
+    const i = order[at], string = `${6 - i}ª`, fret = c.frets[i];
+    mark(i, 'is-bad');
+    if (heard === null) return say(`La ${string} no sonó clara. ${fret ? 'Pisá más cerca de la barrita' : 'Fijate que ningún dedo la roce'} y tocala otra vez.`, false);
+    const other = order.find(k => k !== i && wanted(k) === heard);
+    if (other !== undefined) return say(`Parece que tocaste la ${6 - other}ª. Ahora va la ${string}.`, false);
+    const fix = !fret ? `La ${string} va al aire: que ningún dedo la pise.`
+      : heard === STRINGS[i].midi ? `Está sonando al aire: apretá el dedo ${c.fingers[i]} en el traste ${fret}.`
+      : `El dedo ${c.fingers[i]} va en la ${string}, traste ${fret}.`;
+    say(`Sonó ${nameOf(heard)} y tiene que sonar ${nameOf(wanted(i))}. ${fix}`, false);
+  };
+  const rest = () => { busy = false; clearTimeout(idle); listen.hidden = false; };
+  const stop = () => { if (closeMic) closeMic(); place.textContent = ''; note(''); toggle.textContent = 'Verificar con el micrófono'; clean(); };
+  const clean = () => board.querySelectorAll('.is-ok, .is-bad, .is-now').forEach(n => n.classList.remove('is-ok', 'is-bad', 'is-now'));
+  const wait = () => { clearTimeout(idle); idle = later(() => { stop(); note('Apagué el micrófono porque no escuché nada por un rato.'); }, 60000); };
+
+  const heardOne = heard => {
+    if (!busy) return;
+    wait();
+    const i = order[at];
+    if (heard !== wanted(i)) return wrong(heard);
+    mark(i, 'is-ok');
+    vibrate(board.querySelectorAll('.str')[i]);
+    at++;
+    if (at < order.length) { say(at === 1 ? 'Esa salió bien. Seguí con la próxima.' : 'Bien.', true); return ask(); }
+    closeMic();
+    place.textContent = `${order.length} de ${order.length} cuerdas.`;
+    toggle.textContent = 'Tocarlo otra vez';
+    known.add(key);
+    saveKnown();
+    say(`¡Te salió ${key}! Ya está tildado en tu lista.`, true);
+    confetti();
+    next.replaceChildren(following());
+    toggle.classList.toggle('alt', next.childElementCount > 0);
+  };
+
+  const toggle = button('Verificar con el micrófono', async () => {
+    if (busy) return stop();
+    if (!navigator.mediaDevices) return note('Este navegador no deja usar el micrófono desde acá. Probá con Chrome, o con la página publicada en https.');
+    quiet();
+    clean();
+    next.replaceChildren();
+    toggle.classList.remove('alt');
+    place.textContent = '';
+    toggle.disabled = true;
+    note('Aceptá el permiso del micrófono.');
+    let mic;
+    try { mic = await openMic(8192); }
+    catch (e) { note(micProblem(e)); toggle.disabled = false; return; }
+    if (!board.isConnected) return mic.close();
+    toggle.disabled = false;
+    toggle.textContent = 'Parar';
+    listen.hidden = true;
+    busy = true;
+    at = 0;
+    closeMic = () => { closeMic = null; rest(); mic.close(); };
+    note('Te escucho. Dejá el acorde armado y tocá las cuerdas de a una, sin apuro.');
+    ask();
+    wait();
+    mic.each(35, pluckTracker(mic.rate, () => wanted(order[Math.min(at, order.length - 1)]), heardOne));
+  }, false);
+  const listen = button('Escuchar cómo suena', () => strum(key, board));
+  const next = el('div', { className: 'check-next' });
+  return el('div', { className: 'stack check' }, place, board, msg, next, el('div', { className: 'row' }, toggle, listen));
 }
 
-function chordPage({ key, root, type, level }) {
+/* Lista de acordes */
+let rootShown = ''; // la nota elegida; vacío son todas
+let openLevels = new Set([0]), lastChord = null;
+function chords() {
+  const total = el('p', { role: 'status' });
+  const lists = el('div', {});
+  const tallies = [];
+  const tally = () => {
+    total.textContent = `Ya sabés ${known.size} de ${LIBRARY.length}. Se tildan solos cuando te salen con el micrófono, o a mano.`;
+    tallies.forEach(([node, list]) => { node.textContent = `${list.filter(c => known.has(c.key)).length} de ${list.length}`; });
+  };
+  const row = ({ key }) => {
+    const box = el('input', { type: 'checkbox', checked: known.has(key), 'aria-label': `Ya sé ${key}, ${CHORDS[key].name}`, onchange: () => {
+      if (box.checked) known.add(key); else known.delete(key);
+      saveKnown();
+      tally();
+    } });
+    return el('li', { 'data-key': key }, el('label', {}, box), el('a', { href: chordHref(key) }, el('b', {}, key), el('span', {}, CHORDS[key].name), el('i', { html: MIC })));
+  };
+  const paint = () => {
+    tallies.length = 0;
+    lists.replaceChildren(...DIFFICULTY.map(([name, about], level) => {
+      const found = LIBRARY.filter(c => c.level === level && (!rootShown || c.root === rootShown));
+      if (!found.length) return '';
+      const many = el('span', {});
+      tallies.push([many, found]);
+      const box = el('details', { className: 'level-box' }, el('summary', {}, el('h2', {}, name), many), el('p', { className: 'soft' }, about), el('ul', { className: 'rows' }, ...found.map(row)));
+      box.open = Boolean(rootShown) || openLevels.has(level);
+      box.addEventListener('toggle', () => { if (!rootShown) openLevels[box.open ? 'add' : 'delete'](level); });
+      return box;
+    }));
+    tally();
+  };
+  const filter = el('select', { id: 'root', onchange: () => { rootShown = filter.value; paint(); } }, el('option', { value: '' }, 'Todas las notas'), ...ROOTS.map(([root, name]) => el('option', { value: root }, `${root}, ${name}`)));
+  filter.value = rootShown;
+  paint();
+  show(el('div', { className: 'stack' }, el('h1', {}, 'Acordes'), total, el('div', { className: 'filter' }, el('label', { htmlFor: 'root' }, 'Mostrar'), filter), lists));
+  // Al volver de un acorde, la lista queda donde estaba
+  const back = lastChord && [...lists.querySelectorAll('li')].find(li => li.dataset.key === lastChord);
+  lastChord = null;
+  if (back) { back.closest('details').open = true; back.scrollIntoView({ block: 'center' }); }
+}
+
+function chordPage({ key, level }) {
+  lastChord = key;
   const c = CHORDS[key];
   const start = c.frets.findIndex(f => f >= 0), low = firstFret(c.frets);
   const mutes = c.frets.map((f, i) => i > start && f < 0 ? `la ${6 - i}ª` : '').filter(Boolean);
-  const about = [`Rasgueá desde la ${6 - start}ª cuerda.`,
+  const about = [`Armalo y tocá las cuerdas de a una, desde la ${6 - start}ª. Te escucho y te digo cómo vas.`,
     low > 1 ? `El diagrama empieza en el traste ${low}.` : '',
     barreWidth(c) ? 'El índice hace cejilla: pisa varias cuerdas a la vez.' : '',
     mutes.length ? `No tienen que sonar: ${mutes.join(' ni ')}. Apagalas rozándolas con un dedo.` : ''].filter(Boolean).join(' ');
   const title = el('h1', { tabIndex: -1 }, `${key}, ${c.name}`);
-  const box = el('div', { className: 'stack' });
-  const msg = el('p', { className: 'msg', role: 'status' });
-  const api = { ready() {}, say(t, ok) { msg.replaceChildren(...(t ? [pua(ok ? 'happy' : 'oops', 'l2'), el('span', {}, t)] : [])); msg.className = 'msg ' + (ok ? 'good' : 'bad'); } };
-  const paint = practice => {
-    quiet();
-    api.say('', true);
-    box.replaceChildren();
-    if (practice) STEPS.build({ chord: key }, box, api); else STEPS.chord({ chord: key, html: `<p>${about}</p>` }, box, api);
-    box.append(msg, button(practice ? 'Volver al diagrama' : 'Armarlo de memoria', () => paint(!practice), false));
+  const following = () => {
+    const at = LIBRARY.findIndex(o => o.key === key);
+    const later = [...LIBRARY.slice(at + 1), ...LIBRARY.slice(0, at)].filter(o => !known.has(o.key));
+    const found = [level, ...[0, 1, 2].filter(n => n !== level)].map(n => later.find(o => o.level === n)).find(Boolean);
+    return found ? el('a', { className: 'btn', href: chordHref(found.key) }, `Siguiente: ${found.key}, ${CHORDS[found.key].name}`) : '';
   };
-  paint(false);
-  show(el('div', { className: 'stack' }, el('p', { className: 'soft' }, el('a', { href: '#/acordes' }, 'Acordes'), `, ${DIFFICULTY[level][0].toLowerCase()}`), title, box,
-    el('h2', {}, `Otros acordes de ${ROOTS.find(r => r[0] === root)[1]}`), chips(LIBRARY.filter(o => o.root === root && o.type !== type))));
+  show(el('div', { className: 'stack' }, el('p', { className: 'soft' }, el('a', { href: '#/acordes' }, 'Acordes'), `, ${DIFFICULTY[level][0].toLowerCase()}`), title, el('p', {}, about),
+    chordCheck(key, following), el('p', { className: 'soft' }, 'Afiná antes de empezar. El sonido no sale de tu dispositivo.')));
   title.focus({ preventScroll: true });
 }
 
-function chords() {
-  const mine = LESSONS.filter(l => l.chord && done.has(l.id));
-  const left = LESSONS.filter(l => l.chord).length - mine.length;
-  show(el('div', { className: 'stack' }, el('h1', {}, 'Mis acordes'),
-    el('p', { className: 'soft' }, mine.length ? (left ? `Te faltan ${left} por aprender.` : 'Los tenés todos.') : 'Todavía no hay ninguno. Acá aparecen a medida que los aprendés; el primero es Em, en el nivel 3.'),
-    mine.length ? '' : el('a', { className: 'btn', href: '#/' }, 'Ir a las lecciones')),
-  mine.length ? chips(mine.map(l => ({ key: l.chord }))) : '', library());
-}
-
-/* Progreso en un link: 1-<lecciones>, o 2-<lecciones>-<puntos>. Las lecciones son un número hexadecimal,
-   un bit cada una; los puntos, dos cifras hexadecimales por canción. No pasa por ningún servidor. */
+/* Progreso en un link: 1-<lecciones>, 2-<lecciones>-<puntos> o 3-<lecciones>-<puntos>-<acordes>. Las lecciones son un número hexadecimal,
+   un bit cada una; los puntos, dos cifras hexadecimales por canción; los acordes, una cifra cada cuatro, en el orden de LIBRARY. No pasa por ningún servidor. */
 const SITE = 'https://guitarreando.github.io/app.html';
 function progressLink() {
   const bits = PROGRESS_ORDER.reduce((n, id, i) => done.has(id) ? n + 2 ** i : n, 0);
   const base = location.protocol === 'https:' ? location.origin + location.pathname : SITE;
   const points = SONG_ORDER.map(id => (best[id] || 0).toString(16).padStart(2, '0')).join('');
+  if (known.size) {
+    let digits = '';
+    for (let i = 0; i < LIBRARY.length; i += 4) digits += LIBRARY.slice(i, i + 4).reduce((n, c, k) => known.has(c.key) ? n + 2 ** k : n, 0).toString(16);
+    return `${base}#/progreso/3-${bits.toString(16)}-${points}-${digits.replace(/0+$/, '')}`;
+  }
   return `${base}#/progreso/${totalPoints() ? `2-${bits.toString(16)}-${points}` : `1-${bits.toString(16)}`}`;
 }
-// Devuelve { ids, songs } con lo que trae el link, o null si no es válido.
+// Devuelve { ids, songs, chords } con lo que trae el link, o null si no es válido.
 function readProgress(code) {
-  const m = code.match(/^(?:1-([0-9a-f]{1,8})|2-([0-9a-f]{1,8})-((?:[0-9a-f]{2}){1,40}))$/);
+  const m = code.match(/^(?:1-([0-9a-f]{1,8})|2-([0-9a-f]{1,8})-((?:[0-9a-f]{2}){1,40})|3-([0-9a-f]{1,8})-((?:[0-9a-f]{2}){1,40})-([0-9a-f]{1,200}))$/);
   if (!m) return null;
-  const bits = parseInt(m[1] || m[2], 16);
+  const bits = parseInt(m[1] || m[2] || m[4], 16), scores = m[3] || m[5];
   const ids = PROGRESS_ORDER.filter((_, i) => Math.floor(bits / 2 ** i) % 2);
+  // Los links viejos no traen acordes: valen los de sus lecciones
+  const chords = m[6] ? LIBRARY.filter((_, i) => parseInt(m[6][i >> 2] || '0', 16) >> (i % 4) & 1).map(c => c.key) : lessonChords(ids);
   const songs = {};
-  for (const [i, pair] of (m[3] ? m[3].match(/../g) : []).entries()) {
+  for (const [i, pair] of (scores ? scores.match(/../g) : []).entries()) {
     const points = parseInt(pair, 16);
     if (points > 100) return null;
     if (points && SONG_ORDER[i]) songs[SONG_ORDER[i]] = points;
   }
-  return ids.length || Object.keys(songs).length ? { ids, songs } : null;
+  return ids.length || Object.keys(songs).length || chords.length ? { ids, songs, chords } : null;
 }
-const count = (lessons, songs) => [lessons && (lessons === 1 ? '1 lección' : `${lessons} lecciones`), songs && (songs === 1 ? 'el puntaje de 1 canción' : `el puntaje de ${songs} canciones`)].filter(Boolean).join(' y ');
+const count = (lessons, songs, chords) => {
+  const parts = [lessons && (lessons === 1 ? '1 lección' : `${lessons} lecciones`), chords && (chords === 1 ? '1 acorde' : `${chords} acordes`), songs && (songs === 1 ? 'el puntaje de 1 canción' : `el puntaje de ${songs} canciones`)].filter(Boolean);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : parts[0];
+};
 
 // Campo para pegar el link. Hace falta en la app instalada: ahí los links se abren en el navegador, no en la app.
 function pasteBox() {
@@ -526,7 +655,7 @@ function pasteBox() {
     e.preventDefault();
     const text = field.value.trim();
     // Sirve el link entero, aunque venga dentro de un mensaje, o el código solo
-    const found = text.match(/progreso\/([12]-[0-9a-f-]+)(?![0-9a-z])/i) || text.match(/^([12]-[0-9a-f-]+)$/i);
+    const found = text.match(/progreso\/([123]-[0-9a-f-]+)(?![0-9a-z])/i) || text.match(/^([123]-[0-9a-f-]+)$/i);
     const code = found && found[1].toLowerCase();
     if (code && readProgress(code)) { location.hash = `#/progreso/${code}`; return; }
     error.textContent = text ? 'Ese link no funciona. Copialo entero desde el otro dispositivo.' : 'Primero pegá el link.';
@@ -536,7 +665,7 @@ function pasteBox() {
 }
 
 function sendProgress() {
-  if (!done.size && !totalPoints()) {
+  if (!done.size && !totalPoints() && !known.size) {
     return show(el('div', { className: 'stack' }, el('h1', {}, 'Traé tu progreso'), el('p', {}, 'En el otro dispositivo, entrá a “Llevar o traer mi progreso” y copiá el link.'), pasteBox()));
   }
   const link = progressLink();
@@ -550,9 +679,9 @@ function sendProgress() {
   if (navigator.share) actions.append(button('Compartir', () => navigator.share({ title: 'Mi progreso en Guitarreando', url: link }).catch(() => {})));
   const qr = el('div', { className: 'qr' });
   show(el('div', { className: 'stack' }, el('h1', {}, 'Llevá tu progreso a otro dispositivo'),
-    el('p', {}, `Escaneá este código con el otro dispositivo, o mandate el link. Lleva ${count(done.size, Object.keys(best).length)}.`),
+    el('p', {}, `Escaneá este código con el otro dispositivo, o mandate el link. Lleva ${count(done.size, Object.keys(best).length, known.size)}.`),
     qr, field, actions, status,
-    el('p', { className: 'soft' }, 'También sirve de respaldo. Guarda lo que hiciste hasta hoy: si avanzás más, hacé uno nuevo. Solo lleva qué lecciones terminaste y tus puntos, ningún dato tuyo.'),
+    el('p', { className: 'soft' }, 'También sirve de respaldo. Guarda lo que hiciste hasta hoy: si avanzás más, hacé uno nuevo. Solo lleva qué lecciones terminaste, tus acordes y tus puntos, ningún dato tuyo.'),
     el('h2', {}, 'Traer progreso a este dispositivo'), pasteBox()));
   const draw = () => {
     const code = qrcode(0, 'M');
@@ -573,12 +702,15 @@ function receiveProgress(code) {
   if (!got) return show(el('div', { className: 'stack' }, el('h1', {}, 'Este link no funciona'), el('p', {}, 'Puede estar cortado. Copialo entero desde el otro dispositivo, o escaneá el código QR. Tu progreso en este dispositivo no cambió.'), go('Ir a las lecciones')));
   const extra = got.ids.filter(id => !done.has(id));
   const better = Object.keys(got.songs).filter(id => got.songs[id] > (best[id] || 0));
-  if (!extra.length && !better.length) return show(el('div', { className: 'stack' }, el('h1', {}, 'Ya tenés todo este progreso'), el('p', {}, 'Este dispositivo tiene lo mismo, o más.'), go('Ir a las lecciones')));
+  const fresh = got.chords.filter(k => !known.has(k));
+  if (!extra.length && !better.length && !fresh.length) return show(el('div', { className: 'stack' }, el('h1', {}, 'Ya tenés todo este progreso'), el('p', {}, 'Este dispositivo tiene lo mismo, o más.'), go('Ir a las lecciones')));
   show(el('div', { className: 'stack' }, el('h1', {}, 'Traer tu progreso'),
-    el('p', {}, `Este link suma ${count(extra.length, better.length)} a este dispositivo.${done.size || totalPoints() ? ' No se pierde nada de lo que ya hiciste acá.' : ''}`),
+    el('p', {}, `Este link suma ${count(extra.length, better.length, fresh.length)} a este dispositivo.${done.size || totalPoints() || known.size ? ' No se pierde nada de lo que ya hiciste acá.' : ''}`),
     el('div', { className: 'row' }, button('Sumar a este dispositivo', () => {
       extra.forEach(id => done.add(id));
       save();
+      fresh.forEach(k => known.add(k));
+      saveKnown();
       better.forEach(id => { best[id] = got.songs[id]; });
       saveSongs();
       location.replace('#/');

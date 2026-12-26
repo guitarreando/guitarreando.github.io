@@ -93,6 +93,7 @@ function difficulty(c) {
   return used.length <= 3 && high <= 3 && !repeated ? 0 : 1;
 }
 
+// El orden también es el de los acordes en el link de progreso: los tipos nuevos se agregan al final de TYPES.
 // Suma a CHORDS los que no están en las lecciones y arma la lista completa.
 const LIBRARY = TYPES.flatMap(type => ROOTS.map(([root, name], i) => {
   const key = root + type.id;

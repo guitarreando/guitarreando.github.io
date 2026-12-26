@@ -158,3 +158,66 @@ function grade(match, beats) {
   return { hits, steady, points: share < .4 ? 0 : Math.round(share * (80 + 20 * steady)) };
 }
 const picksFor = points => points >= 85 ? 3 : points >= 55 ? 2 : points > 0 ? 1 : 0;
+
+// Oído para acordes, cuerda por cuerda. Las cuerdas anteriores siguen sonando, así que no sirve medir una sola altura:
+// se mira qué creció con cada golpe, solo entre las notas cercanas a la esperada.
+// wanted() devuelve el midi que se espera; onPluck(midi | null) avisa qué sonó, o null si no hubo una nota clara.
+function pluckTracker(sampleRate, wanted, onPluck) {
+  const past = [];
+  let attack = null, previous = null, last = -1e9;
+  const REACH = 7;
+  // Fuerza de cada armónico. La ventana se acorta en los agudos: así una cuerda apenas desafinada cuenta igual.
+  const force = (samples, freq) => {
+    const n = Math.min(samples.length, Math.round(44 * sampleRate / freq)), from = samples.length - n;
+    const k = 2 * Math.cos(2 * Math.PI * freq / sampleRate);
+    let a = 0, b = 0;
+    for (let i = 0; i < n; i++) { const c = samples[from + i] * (.5 - .5 * Math.cos(2 * Math.PI * i / n)) + k * a - b; b = a; a = c; }
+    return Math.sqrt(Math.max(0, a * a + b * b - k * a * b)) / n;
+  };
+  // jump: cuánto subió el volumen con el golpe. Una cuerda apagada golpea igual de fuerte, pero su nota no dura.
+  const decide = (before, after, jump) => {
+    const target = wanted(), scores = [], kept = [];
+    for (let m = target - REACH; m <= target + REACH; m++) {
+      const f = 440 * 2 ** ((m - 69) / 12);
+      let sum = 0, power = 0;
+      for (let h = 1; h <= 6; h++) {
+        const grown = Math.max(0, force(after, f * h) - force(before, f * h));
+        sum += Math.sqrt(grown);
+        power += 8 * grown * grown;
+      }
+      scores.push(sum);
+      kept.push(Math.sqrt(power));
+    }
+    const top = Math.max(...scores), middle = [...scores].sort((a, b) => a - b)[REACH];
+    const at = scores.indexOf(top);
+    const share = kept[at] / jump; // si es enorme, no hubo golpe: es otra cuerda que sigue sonando
+    if (top < middle * 1.5 || share < .15 || share > 2.5) return null;
+    return target - REACH + at;
+  };
+  return (samples, t) => {
+    const from = samples.length - Math.round(sampleRate * .023);
+    let sum = 0, edges = 0;
+    for (let i = from; i < samples.length; i++) {
+      sum += samples[i] * samples[i];
+      const e = samples[i] - 2 * samples[i - 1] + samples[i - 2];
+      edges += e * e;
+    }
+    const level = Math.sqrt(sum / (samples.length - from)), bright = Math.sqrt(edges / (samples.length - from));
+    while (past.length && t - past[0].t > 150) past.shift();
+    const low = past.length ? Math.min(...past.map(p => p.level)) : level;
+    const dull = past.length ? Math.min(...past.map(p => p.bright)) : bright;
+    past.push({ t, level, bright });
+    if (attack) {
+      attack.peak = Math.max(attack.peak, level);
+      // Espera a que la ventana entera sea posterior al golpe
+      if (t - attack.t < samples.length / sampleRate * 1000 + 20) return;
+      const { before, peak, low: base } = attack;
+      attack = null;
+      if (level > .0015) onPluck(decide(before, samples, Math.sqrt(Math.max(1e-9, peak * peak - base * base))));
+    } else if (previous && level > .0025 && (level > low * 1.4 || bright > dull * 2.2) && t - last > 250) {
+      attack = { t, before: previous, low, peak: level };
+      last = t;
+    }
+    previous = samples.slice();
+  };
+}

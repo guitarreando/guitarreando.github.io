@@ -63,10 +63,10 @@ function diagram(key, onTap, base = 1) {
     s += `<text class="small" x="${x(i)}" y="294">${6 - i}ª</text>`;
     if (!c || c.frets[i] === null) continue;
     if (c.frets[i] < 0) s += `<text x="${x(i)}" y="26">×</text>`;
-    else if (!c.frets[i]) s += `<circle class="open" cx="${x(i)}" cy="20" r="6"/>`;
+    else if (!c.frets[i]) s += `<circle class="open" data-s="${i}" cx="${x(i)}" cy="20" r="6"/>`;
     else {
       const y = 11 + (c.frets[i] - base + 1) * 58;
-      dots += `<circle class="finger" cx="${x(i)}" cy="${y}" r="17"/><text class="finger-n" x="${x(i)}" y="${y + 7}">${c.fingers[i]}</text>`;
+      dots += `<circle class="finger" data-s="${i}" cx="${x(i)}" cy="${y}" r="17"/><text class="finger-n" x="${x(i)}" y="${y + 7}">${c.fingers[i]}</text>`;
     }
   }
   s += bars + dots;

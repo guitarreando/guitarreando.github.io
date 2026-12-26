@@ -7,7 +7,7 @@ Busqué algo así y no lo encontré. Entonces decidí hacerlo yo y compartirlo c
 ## Qué tiene
 
 - 23 lecciones cortas: las partes de la guitarra, las cuerdas, la escala, tablatura, quince acordes y el Himno a la alegría.
-- 288 acordes ordenados por dificultad, con diagrama, sonido y práctica.
+- 288 acordes en una lista por dificultad. El micrófono escucha cuerda por cuerda, dice cuál falló y tilda los que te salen.
 - Sonido en cada paso, generado en el navegador.
 - Un afinador que escucha tu guitarra por el micrófono. El sonido se analiza en tu dispositivo: no se graba ni se envía.
 - Tu progreso queda guardado en el navegador, sin crear una cuenta.
@@ -36,7 +36,8 @@ HTML, CSS y JavaScript, sin dependencias.
 | `js/tuner.js` | La detección de notas del afinador |
 | `js/ui.js` | Piezas que comparten la portada y la app |
 | `js/version.js` | Versión, en formato mayor.menor.arreglo. Subirla en cada publicación para que las apps abiertas avisen |
-| `js/songs.js`, `js/listen.js`, `js/play.js` | Las canciones, el oído que las sigue y la pantalla para tocarlas |
+| `js/listen.js` | El oído para acordes y canciones |
+| `js/songs.js`, `js/play.js` | Las canciones y la pantalla para tocarlas |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Lo que la hace instalable y permite usarla sin internet |
 | `js/qrcode.js` | Genera el código QR. De [Kazuhiko Arase](https://github.com/kazuhikoarase/qrcode-generator), licencia MIT |
 

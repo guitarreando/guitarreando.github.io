@@ -59,6 +59,7 @@ function chordLesson(key, { summary, html, tips, extra }) {
       { type: 'chord', title: `Así se arma ${key}`, chord: key, html },
       { type: 'chord', title: 'Revisá cuerda por cuerda', chord: key, slow: true, html: `<p>Armá el acorde en tu guitarra y tocá las cuerdas de a una. Compará con el sonido de acá.</p><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>` },
       { type: 'build', title: `Armá ${key} de memoria`, chord: key },
+      { type: 'listen', title: `Tocá ${key} y te escucho`, chord: key },
       ...extra,
     ],
   };
@@ -220,7 +221,7 @@ const LEVELS = [
       text('La cejilla se muda entera', '<p>El dibujo de F#m no cambia si lo corrés: cambia el nombre. Lo decide la nota que pisa el índice en la 6ª cuerda:</p><p><strong>Traste 1 Fa, 3 Sol, 5 La, 7 Si, 8 Do, 10 Re</strong></p><p>Con el dibujo de Bm manda la 5ª cuerda:</p><p><strong>Traste 2 Si, 3 Do, 5 Re, 7 Mi, 8 Fa, 10 Sol</strong></p>'),
       { type: 'pair', title: 'Un traste más arriba', chords: ['F#m', 'Gm'], html: '<p>Es la misma mano, corrida un traste. Aflojá la presión para deslizar, sin despegar los dedos.</p>' },
       choice('Con el dibujo de F#m, ¿en qué traste está Am?', ['En el 5', 'En el 3', 'En el 7'], 'En el traste 5 de la 6ª cuerda está La.'),
-      text('Tenés toda la biblioteca', '<p>En <strong>Acordes</strong> hay cientos más, ordenados por dificultad: cada uno con su diagrama, su sonido y una práctica para armarlo de memoria.</p><p>No hace falta saberlos todos. Buscá los que te pida cada canción.</p>'),
+      text('Tenés toda la biblioteca', '<p>En <strong>Acordes</strong> hay cientos más, ordenados por dificultad: cada uno con su diagrama y su sonido. El micrófono te dice si te salió y lo tilda en tu lista.</p><p>No hace falta saberlos todos. Buscá los que te pida cada canción.</p>'),
     ] },
   ] },
 ];

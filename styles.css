@@ -165,13 +165,37 @@ a.lesson:hover .pua { transform: rotate(-10deg) scale(1.08); }
 .tab .bar-start { box-shadow: inset 3px 0 var(--line); }
 .tab td span { display: inline-grid; place-items: center; min-width: 26px; height: 26px; background: var(--surface); border-radius: 13px; }
 .tab .on span { background: var(--p2); color: var(--face); animation: press .2s; }
-.library { margin-top: 48px; }
-.library h3 { font: 700 1.6rem/1.1 var(--display); margin: 16px 0 0; }
-.chips { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; width: 100%; }
-.chips a { display: grid; place-items: center; min-height: 48px; padding: 6px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-weight: 700; text-decoration: none; }
-.chips a:hover { border-color: var(--accent); }
 
 /* Afinador */
+/* Lista de acordes */
+.filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; font-weight: 600; }
+.filter select { flex: 1; min-width: 0; max-width: 320px; min-height: 48px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; }
+.stack > div:has(> .level-box) { width: 100%; }
+.level-box { border-top: 2px solid var(--line); }
+.level-box summary { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px 0; cursor: pointer; list-style: none; }
+.level-box summary::-webkit-details-marker { display: none; }
+.level-box summary h2 { font-size: 1.6rem; }
+.level-box summary h2::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .5em; border: solid currentColor; border-width: 0 3px 3px 0; transform: translateY(-.12em) rotate(-45deg); }
+.level-box[open] summary h2::before { transform: translateY(-.2em) rotate(45deg); }
+.level-box summary span { color: var(--soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+.level-box > p { padding-bottom: 14px; }
+.rows { list-style: none; margin: 0 0 20px; padding: 0; }
+.rows li { display: grid; grid-template-columns: 48px 1fr; border-top: 1px solid var(--line); }
+.rows label { display: grid; place-items: center; cursor: pointer; }
+.rows input { width: 26px; height: 26px; margin: 0; accent-color: var(--good); }
+.rows a { display: grid; grid-template-columns: 5.6rem 1fr 22px; align-items: center; gap: 8px; min-height: 56px; padding: 6px 4px 6px 0; color: inherit; text-decoration: none; }
+.rows a:hover b { text-decoration: underline; text-decoration-thickness: 2px; }
+.rows b { font-size: 1.15rem; } .rows span { color: var(--soft); line-height: 1.25; }
+.rows svg { display: block; width: 22px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+.check .msg { order: 0; }
+.check .msg:not(:empty) { min-height: 4.6em; }
+.check-next:empty { display: none; }
+.check-place { font-weight: 700; } .check-place:empty { display: none; }
+.diagram .str.is-now { stroke: var(--p2); }
+.diagram .finger.is-now { stroke: var(--bone); stroke-width: 4; } .diagram .open.is-now { fill: var(--p2); }
+.diagram .finger.is-ok { fill: var(--p1); } .diagram .open.is-ok { fill: var(--p1); stroke: var(--p1); }
+.diagram .finger.is-bad { fill: var(--p3); } .diagram .open.is-bad { fill: var(--p3); stroke: var(--p3); }
+
 .tuner { width: min(100%, 480px); padding: 22px 20px 14px; border-radius: 8px; background: var(--surface); text-align: center; }
 .tuner-note { font-family: var(--display); font-size: 2.3rem; font-weight: 700; line-height: 1.2; }
 .gauge { position: relative; height: 92px; margin-top: 18px; border-radius: 5px; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 3px), rgb(255 240 214 / .3) calc(10% - 3px) 10%), var(--rosewood); }
